@@ -25,3 +25,7 @@ gh repo create update-center --public --source=. --remote=origin --push
 ```
 
 Follow README on Windows. Verify module fields, source filtering, duplicate handling, prompts, timeout and reboot exit codes before authorizing any live upgrade. Add registry inventory and reliable current status next.
+
+## After initial publication
+
+Owner confirmed the public main branch at b21a812 and a successful Windows workflow for that revision. Earlier recovery steps are obsolete. Added docs/coverage.md with source links and integration priorities. In the restricted workspace use the separate .history Git directory on branch catalog based on published main. Normal .git is read-only. GitHub API and SSH DNS failed here.
