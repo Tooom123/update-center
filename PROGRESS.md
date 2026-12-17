@@ -48,3 +48,6 @@ git push origin main
 ```
 
 Next: check Windows workflow, validate against local installations per README, test official launcher handoffs before enabling them, and investigate reliable current-version evidence.
+
+## Distribution
+Normal Git and network access restored. main and GitHub matched aa30777. Supersede all earlier bundle instructions. Verified npm ci, npm audit (clean after Vitest upgrade), npm test (9 passed) and npm run build. Pin npm dependencies and Tauri CLI. Windows workflow now tests in release mode and archives the unsigned executable, SHA-256, license, README and Cargo.lock for 30 days.

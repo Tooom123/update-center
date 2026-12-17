@@ -10,10 +10,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: npm test
-      - run: npx --yes @tauri-apps/cli@2 build --no-bundle
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - run: npm run desktop
+      - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml
       - name: Validate read-only Windows inventory
         shell: pwsh
         run: |
@@ -23,3 +23,17 @@ jobs:
             if (!$row.name -or !$row.source -or !$row.id) { throw 'Invalid inventory entry' }
             if ($row.PSObject.Properties.Name -contains 'target') { throw 'Unexpected upgrade target' }
           }
+      - name: Prepare Windows x64 download
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path download
+          Copy-Item src-tauri/target/release/update-center.exe,src-tauri/Cargo.lock,LICENSE,README.md download/
+          $hash = (Get-FileHash download/update-center.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  update-center.exe" | Set-Content download/SHA256SUMS -Encoding ascii
+          "SHA-256 of update-center.exe: $hash" >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Update-Center-Windows-x64
+          path: download/
+          if-no-files-found: error
+          retention-days: 30

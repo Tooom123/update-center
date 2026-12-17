@@ -12,3 +12,5 @@ AGENTS.md
 .codex/
 .history/
 /src-tauri/icons/icon.ico
+test-results/
+playwright-report/
