@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod inventory;
 use std::{process::{Command, Stdio}, sync::Mutex, time::Duration, io::Read};
 use wait_timeout::ChildExt;
 
@@ -79,7 +80,7 @@ async fn upgrade(id:String,target:String)->Result<String,String>{
 }
 
 fn main(){
-    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade])
+    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade,inventory::devices,inventory::libraries,inventory::destination])
         .run(tauri::generate_context!()).expect("Desktop startup failed");
 }
 #[test]

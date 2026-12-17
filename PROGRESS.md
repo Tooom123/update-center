@@ -29,3 +29,5 @@ Follow README on Windows. Verify module fields, source filtering, duplicate hand
 ## After initial publication
 
 Owner confirmed the public main branch at b21a812 and a successful Windows workflow for that revision. Earlier recovery steps are obsolete. Added docs/coverage.md with source links and integration priorities. In the restricted workspace use the separate .history Git directory on branch catalog based on published main. Normal .git is read-only. GitHub API and SSH DNS failed here.
+
+Added independent native devices and libraries scans, read-only Steam/Epic discovery, Epic parser fixtures and fixed support destinations. Commands: git diff --cached --check. No local cargo or pwsh. Validate device.ps1 and cargo test on Windows. The first git push git@github.com:Tooom123/update-center.git HEAD:main failed at DNS resolution.
