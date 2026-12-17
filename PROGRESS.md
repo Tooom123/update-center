@@ -54,3 +54,6 @@ Normal Git and network access restored. main and GitHub matched aa30777. Superse
 
 ## WinGet safety
 aa30777 passed Windows CI. Verified official WinGet source URL and installer result codes. Added tests/scan.ps1 with synthetic packages and a rejected alternate source. Hardware scan uses built-in Windows PowerShell independently. Ran rustc --edition 2021 --test src-tauri/src/policy.rs -o /tmp/update-center-policy && /tmp/update-center-policy (3 passed). New PowerShell behavior awaits CI.
+
+## Desktop workflow
+06a2eac passed Windows CI. Downloaded its artifact via gh run download 50104407885 -n Update-Center-Windows-x64 and verified sha256sum -c SHA256SUMS and file update-center.exe (Windows x64 GUI). Pinned the generated Cargo.lock. Refined dashboard, review, status evidence, keyboard focus, appearance, history and exclusion recovery. Added Playwright coverage using the built frontend and a real demo screenshot. npm test (11 passed), npm run lint, npm run build, npm audit and CHROMIUM_PATH=<cached Chromium headless shell> npm run e2e (4 passed). Tests use Playwright routes for dist files because HTTP loopback probing timed out here. Windows CI uses Edge.
