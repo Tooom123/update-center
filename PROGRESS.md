@@ -51,3 +51,6 @@ Next: check Windows workflow, validate against local installations per README, t
 
 ## Distribution
 Normal Git and network access restored. main and GitHub matched aa30777. Supersede all earlier bundle instructions. Verified npm ci, npm audit (clean after Vitest upgrade), npm test (9 passed) and npm run build. Pin npm dependencies and Tauri CLI. Windows workflow now tests in release mode and archives the unsigned executable, SHA-256, license, README and Cargo.lock for 30 days.
+
+## WinGet safety
+aa30777 passed Windows CI. Verified official WinGet source URL and installer result codes. Added tests/scan.ps1 with synthetic packages and a rejected alternate source. Hardware scan uses built-in Windows PowerShell independently. Ran rustc --edition 2021 --test src-tauri/src/policy.rs -o /tmp/update-center-policy && /tmp/update-center-policy (3 passed). New PowerShell behavior awaits CI.

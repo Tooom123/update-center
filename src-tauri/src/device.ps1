@@ -1,5 +1,6 @@
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$hasher = [Security.Cryptography.SHA256]::Create()
 $rows = [Collections.Generic.List[object]]::new()
 $warnings = [Collections.Generic.List[string]]::new()
 function Add-Entry($source, $id, $name, $version) {
@@ -36,8 +37,8 @@ foreach ($hive in 'LocalMachine','CurrentUser') {
                     $name = $entry.GetValue('DisplayName')
                     $version = $entry.GetValue('DisplayVersion')
                     if ($name -is [string] -and $name.Trim()) {
-                        $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes("$hive/$key"))
-                        Add-Entry "$hive/$view" ([Convert]::ToHexString($hash)) $name.Trim() $version
+                        $hash = $hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes("$hive/$key"))
+                        Add-Entry "$hive/$view" ([BitConverter]::ToString($hash)) $name.Trim() $version
                     }
                 } finally { if ($entry) { $entry.Dispose() } }
             }
@@ -48,4 +49,5 @@ foreach ($hive in 'LocalMachine','CurrentUser') {
         }
     }
 }
+$hasher.Dispose()
 ConvertTo-Json -InputObject @{rows=$rows; warnings=$warnings} -Depth 4 -Compress

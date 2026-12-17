@@ -12,10 +12,11 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
+      - run: ./tests/scan.ps1
       - run: npm run desktop
       - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml
       - name: Validate read-only Windows inventory
-        shell: pwsh
+        shell: powershell
         run: |
           $report = & ./src-tauri/src/device.ps1 | ConvertFrom-Json
           if (!($report.rows | Where-Object source -eq Windows)) { throw 'Missing OS record' }

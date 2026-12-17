@@ -96,7 +96,10 @@ pub async fn libraries() -> Result<Report, String> {
 #[tauri::command]
 pub async fn devices() -> Result<Report, String> {
     tauri::async_runtime::spawn_blocking(|| {
-        let mut cmd = std::process::Command::new(r"C:\Program Files\PowerShell\7\pwsh.exe");
+        let root = std::env::var_os("SystemRoot").ok_or("Windows required")?;
+        let mut cmd = std::process::Command::new(
+            Path::new(&root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe")
+        );
         cmd.args(["-NoProfile", "-NonInteractive", "-Command", include_str!("device.ps1")]);
         let (code, data) = super::run(cmd, 120)?;
         if code != 0 { return Err("Windows inventory failed".to_owned()); }
