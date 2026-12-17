@@ -26,14 +26,11 @@ export function Folds() {
             viewBox="0 0 220 166"
             fill="none"
         >
-            {Array.from({ length: 18 }, (_, i) => (
-                <path
-                    key={i}
-                    d={`M-8 ${65 + i * 5} L${41 + i * 2} ${115 + i * 2} Q${58 + i * 2} ${132 + i * 2} ${75 + i * 2} ${115 + i * 2} L240 ${-50 + i * 4}`}
-                    stroke="currentColor"
-                    strokeWidth="1"
-                />
-            ))}
+            <g stroke="currentColor" strokeWidth="1.25">
+                <path d="M-20 142 30 59H89L47 129H-12M-12 142 34 66H76L42 122H-12" />
+                <path d="M82 149 148 39H235 M99 149 159 50H235 M116 149 169 61H235" />
+                <path d="M134 149 170 89H230M151 149 181 100H230" />
+            </g>
         </svg>
     );
 }
@@ -51,10 +48,7 @@ export function Identity({ item, demo }: { item: Item; demo: boolean }) {
             : Box;
     return (
         <div className="identity">
-            <span
-                aria-hidden="true"
-                className={"glyph " + (demo ? item.id.split(".")[1] : "")}
-            >
+            <span aria-hidden="true" className="glyph">
                 <Symbol size={20} strokeWidth={1.8} />
             </span>
             <div>

@@ -19,6 +19,7 @@ import { inventory, Report, Scan, sections } from "./inventory";
 import { InventoryPanel } from "./InventoryPanel";
 import { Item, normalize, provider, queue, status } from "./provider";
 import { Brand, Folds, Identity, UpdateMessage } from "./Brand";
+import { PackageActions } from "./PackageActions";
 import "./style.css";
 
 const p = provider(new URLSearchParams(location.search).has("demo"));
@@ -111,7 +112,8 @@ function App() {
         select(0);
     }
     useEffect(() => {
-        heading.current?.focus();
+        heading.current?.closest("main")?.scrollTo(0, 0);
+        heading.current?.focus({ preventScroll: true });
     }, [page, review.length]);
 
     async function refresh(scan: Scan, current: number) {
@@ -209,7 +211,7 @@ function App() {
         </button>
     );
     return (
-        <div data-theme={theme} className="flex min-h-screen">
+        <div data-theme={theme} className="flex desktop">
             <aside>
                 <Brand />
                 <nav aria-label="Main">
@@ -241,9 +243,7 @@ function App() {
                             {p.source === "Demo" ? "Demo mode" : "Windows 11"}
                         </strong>
                         <small>
-                            {p.source === "Demo"
-                                ? "Simulated inventory"
-                                : "WinGet"}
+                            {p.source === "Demo" ? "Simulation only" : "WinGet"}
                         </small>
                     </div>
                 </footer>
@@ -253,21 +253,29 @@ function App() {
                     <h1 ref={heading} tabIndex={-1}>
                         {review.length ? "Review updates" : page}
                     </h1>
-                    {!review.length && (
-                        <small role="status" className="last-scan">
-                            {scanning
-                                ? "Scanning applications…"
-                                : time
-                                  ? "Last app scan  " + time
-                                  : "No app scan yet"}
-                        </small>
-                    )}
-                    {!review.length && (
-                        <button className="scan" disabled={busy} onClick={scan}>
-                            <RefreshCw size={16} />
-                            Scan
-                        </button>
-                    )}
+                    {!review.length &&
+                        page !== "Settings" &&
+                        page !== "History" && (
+                            <small role="status" className="last-scan">
+                                {scanning
+                                    ? "Scanning applications…"
+                                    : time
+                                      ? "Last app scan  " + time
+                                      : "No app scan yet"}
+                            </small>
+                        )}
+                    {!review.length &&
+                        page !== "Settings" &&
+                        page !== "History" && (
+                            <button
+                                className="scan"
+                                disabled={busy}
+                                onClick={scan}
+                            >
+                                <RefreshCw size={16} />
+                                Scan apps
+                            </button>
+                        )}
                 </header>
                 {(snapshotError ||
                     themeError ||
@@ -334,7 +342,7 @@ function App() {
                                     />
                                     <span className="versions">
                                         {r.version} <ArrowRight size={14} />{" "}
-                                        {r.target}
+                                        <strong>{r.target}</strong>
                                     </span>
                                 </label>
                             </article>
@@ -356,17 +364,35 @@ function App() {
                     </section>
                 ) : page === "Settings" ? (
                     <section className="preferences">
-                        <label>
-                            Appearance{" "}
-                            <select
-                                value={theme}
-                                onChange={(e) => setTheme(e.target.value)}
-                            >
+                        <fieldset>
+                            <legend>Appearance</legend>
+                            <div className="themes">
                                 {["System", "Light", "Dark"].map((t) => (
-                                    <option key={t}>{t}</option>
+                                    <label
+                                        key={t}
+                                        className={"theme-option " + t}
+                                    >
+                                        <span
+                                            aria-hidden="true"
+                                            className="sample"
+                                        >
+                                            <i />
+                                            <i />
+                                            <i />
+                                        </span>
+                                        <span>
+                                            <input
+                                                type="radio"
+                                                name="theme"
+                                                checked={theme === t}
+                                                onChange={() => setTheme(t)}
+                                            />
+                                            {t}
+                                        </span>
+                                    </label>
                                 ))}
-                            </select>
-                        </label>
+                            </div>
+                        </fieldset>
                         <h2>Excluded applications</h2>
                         {excluded.length ? (
                             excluded.map((id) => (
@@ -398,11 +424,40 @@ function App() {
                     </section>
                 ) : page === "History" ? (
                     <>
-                        {history.length
-                            ? history.map((h, i) => (
-                                  <article key={i}>{h}</article>
-                              ))
-                            : "No updates recorded."}
+                        {history.length ? (
+                            history.map((h, i) => {
+                                const [time, ...details] = h.split(" · ");
+                                return (
+                                    <article className="event" key={i}>
+                                        <History size={17} />
+                                        <div>
+                                            <strong>
+                                                {details[0] || time}
+                                            </strong>
+                                            {details.length > 1 && (
+                                                <small className="block">
+                                                    {details
+                                                        .slice(1)
+                                                        .join(" · ")}
+                                                </small>
+                                            )}
+                                        </div>
+                                        {details.length > 0 && (
+                                            <small>{time}</small>
+                                        )}
+                                    </article>
+                                );
+                            })
+                        ) : (
+                            <section className="empty">
+                                <History size={32} />
+                                <h2>No updates recorded</h2>
+                                <p>
+                                    Results will appear here after you run an
+                                    update.
+                                </p>
+                            </section>
+                        )}
                     </>
                 ) : extra ? (
                     <InventoryPanel
@@ -469,7 +524,9 @@ function App() {
                             </section>
                         )}
                         <div className="toolbar">
-                            <h2>Applications</h2>
+                            <h2>
+                                Applications <small>{visible.length}</small>
+                            </h2>
                             <label className="search">
                                 <Search size={16} />
                                 <input
@@ -500,7 +557,7 @@ function App() {
                                 <span>Application</span>
                                 <span>Installed version</span>
                                 <span>Latest known</span>
-                                <span>Action</span>
+                                <span>Status &amp; actions</span>
                             </div>
                         )}
                         {!visible.length && !busy && (
@@ -522,6 +579,9 @@ function App() {
                                         demo={p.source === "Demo"}
                                     />
                                     <span className="version">
+                                        <span className="sr-only">
+                                            Installed version{" "}
+                                        </span>
                                         {r.version || "Unknown"}
                                     </span>
                                     <span
@@ -530,41 +590,28 @@ function App() {
                                             (r.target ? "newer" : "")
                                         }
                                     >
+                                        <span className="sr-only">
+                                            Latest known version{" "}
+                                        </span>
                                         {r.target ||
                                             (r.current ? r.version : "—")}
                                     </span>
                                     {r.target ? (
-                                        <div className="actions">
-                                            <label>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={blocked}
-                                                    onChange={() =>
-                                                        exclude(
-                                                            blocked
-                                                                ? excluded.filter(
-                                                                      (x) =>
-                                                                          x !==
-                                                                          r.id,
-                                                                  )
-                                                                : [
-                                                                      ...excluded,
-                                                                      r.id,
-                                                                  ],
-                                                        )
-                                                    }
-                                                />
-                                                Exclude
-                                            </label>
-                                            <button
-                                                disabled={
-                                                    busy || !!error || blocked
-                                                }
-                                                onClick={() => open([r])}
-                                            >
-                                                Update
-                                            </button>
-                                        </div>
+                                        <PackageActions
+                                            name={r.name || r.id}
+                                            disabled={busy || !!error}
+                                            excluded={blocked}
+                                            onUpdate={() => open([r])}
+                                            onToggle={() =>
+                                                exclude(
+                                                    blocked
+                                                        ? excluded.filter(
+                                                              (x) => x !== r.id,
+                                                          )
+                                                        : [...excluded, r.id],
+                                                )
+                                            }
+                                        />
                                     ) : (
                                         <small
                                             className={

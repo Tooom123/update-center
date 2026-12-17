@@ -1,3 +1,13 @@
+import {
+    Cpu,
+    Gamepad2,
+    Monitor,
+    Microchip,
+    Database,
+    Search,
+    ScanLine,
+    AppWindow,
+} from "lucide-react";
 import { useState } from "react";
 import { destination, native, Report, Section, summarize } from "./inventory";
 
@@ -35,16 +45,25 @@ function WindowsSearch({
         }
     }
     return (
-        <section>
-            <h2>Windows Update</h2>
+        <section className="windows">
+            <h2>
+                <ScanLine size={19} />
+                Windows Update
+            </h2>
             <p>
                 Search your configured Windows update service for applicable
                 updates. Review and install in Windows Settings.
             </p>
-            <header className="flex-wrap">
-                <button disabled={pending} onClick={check}>
+            <header>
+                <button className="primary" disabled={pending} onClick={check}>
                     {pending ? "Searching…" : "Check Windows updates"}
                 </button>
+                {titles && (
+                    <small role="status">
+                        {titles.length} applicable{" "}
+                        {titles.length === 1 ? "update" : "updates"}
+                    </small>
+                )}
                 {!demo && (
                     <button onClick={() => open("Windows")}>
                         Open Windows Update
@@ -54,9 +73,6 @@ function WindowsSearch({
             {error && <p role="alert">{error}</p>}
             {titles && (
                 <>
-                    <p role="status">
-                        {titles.length} applicable updates reported
-                    </p>
                     <ul>
                         {titles.map((title, i) => (
                             <li key={i}>{title}</li>
@@ -98,7 +114,7 @@ export function InventoryPanel({
     return (
         <>
             {section === "Drivers" && <WindowsSearch demo={demo} open={open} />}
-            <p>{notes[section]}</p>
+
             {section === "Gaming" && !demo && (
                 <div className="toolbar">
                     {rows.some((r) => r.source === "Steam") && (
@@ -119,14 +135,25 @@ export function InventoryPanel({
                 </p>
             ))}
             {error && <p role="alert">{error}</p>}
-            <header className="flex-wrap">
-                <input
-                    type="search"
-                    aria-label="Search inventory"
-                    placeholder="Search inventory"
-                    value={query}
-                    onChange={(e) => search(e.target.value)}
-                />
+            <div className="toolbar inventory">
+                <h2>
+                    {section === "Gaming"
+                        ? "Library"
+                        : section === "Registry"
+                          ? "Uninstall records"
+                          : "Devices"}{" "}
+                    <small>{visible.length}</small>
+                </h2>
+                <label className="search">
+                    <Search size={16} />
+                    <input
+                        type="search"
+                        aria-label="Search inventory"
+                        placeholder="Search inventory"
+                        value={query}
+                        onChange={(e) => search(e.target.value)}
+                    />
+                </label>
                 <select
                     aria-label="Provider"
                     value={source}
@@ -137,21 +164,35 @@ export function InventoryPanel({
                         <option key={s}>{s}</option>
                     ))}
                 </select>
-                <small>{visible.length} entries</small>
-            </header>
+            </div>
             {!visible.length && <p>No matching entries.</p>}
             {visible.map((row, index) => {
                 const key = destination(row);
+                const Icon =
+                    section === "Gaming"
+                        ? Gamepad2
+                        : section === "Registry"
+                          ? Database
+                          : row.source === "Windows"
+                            ? AppWindow
+                            : row.source === "GPU"
+                              ? Monitor
+                              : row.source === "CPU"
+                                ? Cpu
+                                : Microchip;
                 return (
                     <article key={index}>
+                        <span className="glyph">
+                            <Icon size={19} />
+                        </span>
                         <div className="flex-1 min-w-0">
-                            {row.name}
+                            <strong>{row.name}</strong>
                             <small className="block">
                                 {row.source}{" "}
                                 {row.version && " · " + row.version}
                             </small>
                         </div>
-                        <small>Update status unknown</small>
+                        <small>Status unknown</small>
                         {key && key !== "Windows" && !demo && (
                             <button onClick={() => open(key)}>
                                 {key + " guide ↗"}
@@ -160,6 +201,7 @@ export function InventoryPanel({
                     </article>
                 );
             })}
+            <p className="note">{notes[section]}</p>
         </>
     );
 }

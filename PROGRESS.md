@@ -26,3 +26,7 @@ Next milestones include signing, additional launcher adapters, optional schedule
 
 ## Relève design
 67994fe passed native CI. Rebranded the window and executable as Relève (releve.exe). Keep the Tauri identifier, storage keys and repository URL stable. npm run icons creates native assets from public/releve.svg. Added local Inter type and its license. Ran npm run build, npm test (11 passed) and npm run e2e with cached Chromium (5 passed). A separate reviewer assessed screenshots only. Follow up on compact layout, controls, visual hierarchy and icon treatment.
+
+## Visual review and delivery
+Two independent screenshot-only review rounds by the same reviewer. Replaced pastel app tiles and wireframe curves with monochrome glyphs and angles from the monogram. Grouped filters, distinguished Windows Update from Scan apps, moved exclusions to the row menu and reserved checkboxes for review. Fixed compact scrolling and keyboard dismissal. Generated the Windows icon from public/releve.svg. The first design run failed the CSS format check. Re-ran Prettier and npm run lint successfully.
+Local commands: npm run icons, npm run build, npm run lint, npm audit (clean), npm test (11 passed), CHROMIUM_PATH pointing to cached Chromium npm run e2e (7 passed including 800x540 and 60 long package identifiers). View docs/demo.png, docs/dark.png, docs/review.png. New artifact and executable names are Releve-Windows-x64 and releve.exe. Use gh run list -L 1 and gh run download RUN_ID -n Releve-Windows-x64 to check distribution. No live installs were attempted.

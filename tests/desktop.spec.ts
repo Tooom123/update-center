@@ -16,9 +16,9 @@ test("review, deselect and confirm one simulated update", async ({ page }) => {
     await page
         .getByRole("button", { name: "Confirm installation (1)" })
         .click();
-    await expect(page.getByText(/Simulated success/)).toContainText(
-        "Demo.Canvas",
-    );
+    await expect(
+        page.locator("article").filter({ hasText: /Simulated success/ }),
+    ).toContainText("Demo.Canvas");
     await page.getByRole("button", { name: "Overview" }).click();
     await expect(
         page.getByRole("button", { name: "Update All (1)" }),
@@ -38,9 +38,13 @@ test("cancel remaining work and persist preferences", async ({ page }) => {
     await page.getByText("Cancel remaining").click();
     await expect(page.getByText(/1 skipped/)).toBeVisible();
     await page.getByText("Installed", { exact: true }).click();
-    await page.getByLabel("Exclude", { exact: true }).check();
+    await page.getByRole("button", { name: "Options for Orbit" }).click();
+    await page.getByText("Exclude from updates").click();
+    await expect(
+        page.locator("article").getByText("Excluded", { exact: true }),
+    ).toBeVisible();
     await page.getByText("Settings", { exact: true }).click();
-    await page.getByLabel("Appearance").selectOption("Dark");
+    await page.getByRole("radio", { name: "Dark" }).check();
     await page.reload();
     await expect(page.locator("[data-theme]")).toHaveAttribute(
         "data-theme",
@@ -116,4 +120,67 @@ test("Windows Update and launcher actions stay outside the installation queue", 
         "destinationEpicLauncher",
     ]);
     expect(calls).not.toContain("upgrade");
+});
+test("compact desktop scrolls within the application list only", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 800, height: 540 });
+    await page.goto("/?demo");
+    await page.getByText("Update All (2)").waitFor();
+    await page.getByText("Studio", { exact: true }).scrollIntoViewIfNeeded();
+    await expect(page.getByText("Studio", { exact: true })).toBeInViewport({
+        ratio: 1,
+    });
+    await expect(page.locator("aside")).toBeInViewport({ ratio: 1 });
+    expect(
+        await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBe(540);
+    await page.getByRole("button", { name: "Options for Canvas" }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Exclude from updates")).toHaveCount(0);
+    await expect(
+        page.getByRole("button", { name: "Options for Canvas" }),
+    ).toBeFocused();
+});
+test("large catalogs wrap identifiers and keep the sidebar in view", async ({
+    page,
+}) => {
+    await page.setViewportSize({ width: 800, height: 540 });
+    await page.addInitScript(() => {
+        Object.assign(window, {
+            __TAURI__: {
+                core: {
+                    invoke: async (command: string) =>
+                        command === "scan"
+                            ? Array.from({ length: 60 }, (_, i) => ({
+                                  id:
+                                      "Publisher." +
+                                      "DesktopApplication".repeat(3) +
+                                      i,
+                                  name: "Very long application name " + i,
+                                  version: "2026.12.17.202612170001",
+                                  target: "2027.02.23.202702230001",
+                              }))
+                            : { rows: [], warnings: [] },
+                },
+            },
+        });
+    });
+    await page.goto("/");
+    await page.locator("article").last().scrollIntoViewIfNeeded();
+    await expect(page.locator("article").last()).toBeInViewport();
+    await expect(page.locator("aside")).toBeInViewport({ ratio: 1 });
+    expect(
+        await page
+            .locator("main")
+            .evaluate((el) => el.scrollWidth - el.clientWidth),
+    ).toBe(0);
+    await page
+        .getByRole("button", {
+            name: "Options for Very long application name 59",
+        })
+        .click();
+    await expect(page.getByText("Exclude from updates")).toBeInViewport({
+        ratio: 1,
+    });
 });
