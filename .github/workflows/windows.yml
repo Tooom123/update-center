@@ -1,0 +1,16 @@
+name: Windows
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test
+      - run: npx --yes @tauri-apps/cli@2 build --no-bundle
+      - run: cargo test --manifest-path src-tauri/Cargo.toml

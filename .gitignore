@@ -1,0 +1,14 @@
+node_modules/
+dist/
+target/
+gen/
+*.db*
+*.log
+.env*
+*.bundle
+AGENTS.md
+.agents/
+.aws/
+.codex/
+.history/
+/src-tauri/icons/icon.ico
