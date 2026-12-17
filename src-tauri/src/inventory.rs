@@ -94,10 +94,7 @@ pub async fn libraries() -> Result<Report, String> {
 }
 
 fn read_windows<T: serde::de::DeserializeOwned>(script: &'static str, error: &str) -> Result<T, String> {
-    let root = std::env::var_os("SystemRoot").ok_or("Windows required")?;
-    let mut cmd = std::process::Command::new(
-        Path::new(&root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe")
-    );
+    let mut cmd = super::windows_shell()?;
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", script]);
     let (code, data) = super::run(cmd, super::Operation::Scan)?;
     if code != 0 { return Err(error.to_owned()); }
@@ -123,6 +120,8 @@ pub async fn windows_updates() -> Result<Vec<String>, String> {
 #[tauri::command]
 pub fn destination(key: String) -> Result<(), String> {
     let url = match key.as_str() {
+        "AppInstaller" => "https://apps.microsoft.com/detail/9nblggh4nns1",
+        "WinGetHelp" => "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
         "Windows" => "ms-settings:windowsupdate",
         "SteamDownloads" => "steam://open/downloads",
         "EpicLauncher" => "com.epicgames.launcher://store/",

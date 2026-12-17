@@ -7,9 +7,10 @@
         "build": "tsc && vite build",
         "test": "vitest run src",
         "e2e": "playwright test",
-        "desktop": "tauri build --no-bundle",
+        "desktop": "tauri build --bundles nsis",
         "lint": "prettier --check src",
-        "icons": "tauri icon public/releve.svg --output src-tauri/icons"
+        "icons": "tauri icon public/releve.svg --output src-tauri/icons",
+        "native-assets": "npm run icons && node scripts/prepare-winget.mjs"
     },
     "dependencies": {
         "@fontsource-variable/inter": "5.3.2",
@@ -21,6 +22,7 @@
         "@tauri-apps/cli": "2.13.1",
         "@types/react": "18",
         "@types/react-dom": "18",
+        "fflate": "0.8.4",
         "lucide-react": "0.468.0",
         "prettier": "3.6.2",
         "tailwindcss": "3.4.19",

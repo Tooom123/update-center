@@ -725,3 +725,6 @@ main {
         padding-bottom: 16px;
     }
 }
+.scan-help header {
+    justify-content: flex-start;
+}

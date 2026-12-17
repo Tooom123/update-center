@@ -20,6 +20,7 @@ import { InventoryPanel } from "./InventoryPanel";
 import { Item, normalize, provider, queue, status } from "./provider";
 import { Brand, Folds, Identity, UpdateMessage } from "./Brand";
 import { PackageActions } from "./PackageActions";
+import { ScanHelp } from "./ScanHelp";
 import "./style.css";
 
 const p = provider(new URLSearchParams(location.search).has("demo"));
@@ -306,10 +307,7 @@ function App() {
                     </section>
                 ) : null}
                 {!extra && page !== "Settings" && error && (
-                    <section role="alert">
-                        {error}{" "}
-                        {time && "Showing saved results. Updates are disabled."}
-                    </section>
+                    <ScanHelp error={error} cached={!!time} retry={scan} />
                 )}
                 {review.length ? (
                     <section className="review">

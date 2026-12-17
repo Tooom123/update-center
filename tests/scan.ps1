@@ -1,7 +1,8 @@
 # Exercise the exact embedded script with local doubles. No source or installer access.
 $ErrorActionPreference = 'Stop'
+$env:RELEVE_WINGET_MANIFEST = 'fixture/Microsoft.WinGet.Client.psd1'
 function Import-Module($Name) {
-    if ($Name -ne 'Microsoft.WinGet.Client') { throw 'Unexpected module' }
+    if ($Name -ne 'fixture/Microsoft.WinGet.Client.psd1') { throw 'Unexpected module' }
 }
 function Get-WinGetSource {
     @{ Name='winget'; Argument=$global:fixtureOrigin }
@@ -29,9 +30,9 @@ if (@($rows | Where-Object target).Count -ne 1 -or @($rows | Where-Object curren
     throw 'Uncertain packages must remain unknown'
 }
 $global:fixtureOrigin = 'https://example.invalid'
-try {
-    & "$PSScriptRoot/../src-tauri/src/scan.ps1"
-    throw 'Unexpected source accepted'
-} catch {
-    if ($_.Exception.Message -ne 'Unexpected WinGet source') { throw }
-}
+& "$PSScriptRoot/../src-tauri/src/scan.ps1"
+if ($LASTEXITCODE -ne 22) { throw 'Unexpected source accepted' }
+function Import-Module { throw 'Fixture load failure' }
+& "$PSScriptRoot/../src-tauri/src/scan.ps1"
+if ($LASTEXITCODE -ne 21) { throw 'Failed module import not reported' }
+exit 0

@@ -184,3 +184,46 @@ test("large catalogs wrap identifiers and keep the sidebar in view", async ({
         ratio: 1,
     });
 });
+test("missing WinGet offers Microsoft setup and a safe retry", async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        let ready = false;
+        Object.assign(window, {
+            __TAURI__: {
+                core: {
+                    invoke: async (command: string, args?: { key: string }) => {
+                        if (
+                            command === "destination" &&
+                            args?.key === "AppInstaller"
+                        ) {
+                            ready = true;
+                            return;
+                        }
+                        if (command === "scan") {
+                            if (!ready) throw "WINGET_ALIAS";
+                            return [
+                                {
+                                    name: "Sample",
+                                    id: "Vendor.Sample",
+                                    version: "1",
+                                    target: "2",
+                                },
+                            ];
+                        }
+                        return { rows: [], warnings: [] };
+                    },
+                },
+            },
+        });
+    });
+    await page.goto("/");
+    await expect(page.getByRole("alert")).toContainText(
+        "WinGet could not start",
+    );
+    await expect(page.getByText("Update All (0)")).toBeDisabled();
+    await page.getByText("Get App Installer").click();
+    await page.getByText("Retry scan").click();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByText("Update All (1)")).toBeEnabled();
+});

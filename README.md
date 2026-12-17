@@ -11,19 +11,11 @@ An open-source Windows 11 x64 desktop application for reviewing software updates
 ## Run on Windows
 
 1. Sign in to GitHub, open [Windows builds](https://github.com/Tooom123/update-center/actions/workflows/windows.yml), and choose a successful **main** run. Download **Releve-Windows-x64** under Artifacts. Artifacts expire after 30 days.
-2. Extract the ZIP. Run `Get-FileHash .\releve.exe -Algorithm SHA256` in PowerShell and compare the result to the hash on the workflow summary. Use only a build you trust. Keep Windows security protections enabled.
-3. Launch `releve.exe` as a standard user with WebView2 installed. Windows inventory and game discovery work independently of the WinGet module.
-4. For app updates, install Microsoft App Installer with WinGet and PowerShell 7 x64 at its standard location. In **PowerShell 7**, check the module and source.
+2. Extract the ZIP and run `Get-FileHash .\Releve-Setup.exe -Algorithm SHA256` in PowerShell. Compare the result with the workflow summary. Use only a build you trust. Keep Windows security protections enabled.
+3. Run **Releve-Setup.exe** as a standard user. Setup installs Relève for your account, including its private Microsoft.WinGet.Client module. Start **Relève** from the Start menu. Remove old shortcuts to earlier standalone executables. Keep the installed folder intact.
+4. App scans use Windows PowerShell 5.1 included with Windows 11. **PowerShell 7 and Install-Module are no longer required.** If WinGet is missing, choose **Get App Installer** in Relève, install or update [Microsoft App Installer](https://apps.microsoft.com/detail/9nblggh4nns1), then choose **Retry scan**. If necessary, enable winget.exe in Windows Settings under App execution aliases.
 
-```powershell
-Get-Module -ListAvailable Microsoft.WinGet.Client
-# If missing, review the publisher and prompts before installing
-Install-Module Microsoft.WinGet.Client -Scope CurrentUser
-Get-WinGetSource
-winget list --source winget
-```
-
-Review any agreements directly. The scanner expects the [default winget source](https://learn.microsoft.com/en-us/windows/package-manager/winget/source) at https://cdn.winget.microsoft.com/cache. It does not reset sources or change policies. If discovery fails, verify the module loads in PowerShell 7 and check the App Installer execution alias. Use **Scan apps** to retry.
+Review any agreements directly. The scanner expects the [default winget source](https://learn.microsoft.com/en-us/windows/package-manager/winget/source) at https://cdn.winget.microsoft.com/cache. It does not reset sources or change policies. If a managed PC blocks Windows PowerShell or module loading, contact your administrator. Inventory of games and hardware does not depend on WinGet.
 
 ## Daily use
 
@@ -53,7 +45,7 @@ npm run desktop
 cargo test --release --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-The executable is written to `src-tauri/target/release/releve.exe`. No installer is built. Use `npx tauri dev` for desktop development.
+The per-user NSIS installer is written to `src-tauri/target/release/bundle/nsis/`. Use `npx tauri dev` for desktop development. Both commands run `npm run native-assets` to generate icons and prepare the [Microsoft.WinGet.Client 1.30.320](https://www.powershellgallery.com/packages/Microsoft.WinGet.Client/1.30.320) Windows PowerShell module. The build downloads the pinned archive from PowerShell Gallery and verifies SHA-256 before extraction. It ships the net48 runtime, manifest, formatting data, notices and license alongside Relève. It never writes to the global PowerShell module path. The installer does not install or update App Installer on your behalf.
 
 In WSL run `npm ci`, `npm test`, `npm run build` and `npm run dev`. Open http://127.0.0.1:1420/?demo for simulation. Demo packages reset on reload. For browser tests run `npm run e2e` after building, with a Playwright Chromium browser available or CHROMIUM_PATH pointing to a compatible executable. Windows CI uses Edge.
 

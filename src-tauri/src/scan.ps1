@@ -2,10 +2,14 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-Import-Module Microsoft.WinGet.Client
+try {
+    Import-Module -Name $env:RELEVE_WINGET_MANIFEST -ErrorAction Stop
+} catch {
+    exit 21
+}
 $catalog = @(Get-WinGetSource | Where-Object Name -eq winget)
 if ($catalog.Count -ne 1 -or $catalog[0].Argument.TrimEnd('/') -ne 'https://cdn.winget.microsoft.com/cache') {
-    throw 'Unexpected WinGet source'
+    exit 22
 }
 $rows = @(Get-WinGetPackage -Source winget | ForEach-Object {
     $package = $_

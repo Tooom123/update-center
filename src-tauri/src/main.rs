@@ -8,11 +8,24 @@ use wait_timeout::ChildExt;
 struct Item { id:String, name:String, version:String, target:String, current:bool }
 static ITEMS: Mutex<Vec<Item>> = Mutex::new(Vec::new());
 
-enum Operation { Scan, Upgrade }
+enum Operation { Scan, Upgrade, CheckAlias }
+
+fn winget() -> Result<Command,String> {
+    let path = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")
+        .ok_or("Windows required")?).join(r"Microsoft\WindowsApps\winget.exe");
+    Ok(Command::new(path))
+}
+
+fn windows_shell() -> Result<Command,String> {
+    let root = std::env::var_os("SystemRoot").ok_or("Windows required")?;
+    Ok(Command::new(std::path::Path::new(&root)
+        .join(r"System32\WindowsPowerShell\v1.0\powershell.exe")))
+}
 
 fn run(mut cmd:Command, operation: Operation)->Result<(u32,Vec<u8>),String>{
     let (seconds, stdout, unavailable, timeout) = match operation {
-        Operation::Scan => (120, Stdio::piped(), "PowerShell unavailable. Check your Windows installation and PowerShell 7.", "Scan timed out. Try again later."),
+        Operation::Scan => (120, Stdio::piped(), "Windows PowerShell could not start. Check whether Windows PowerShell is disabled by your administrator.", "Scan timed out. Try again later."),
+        Operation::CheckAlias => (15, Stdio::null(), "WINGET_ALIAS", "WinGet did not respond. Close any pending App Installer dialogs and try again."),
         Operation::Upgrade => (3600, Stdio::null(), "WinGet unavailable. Check App Installer and its execution alias.", "Timed out. Check for an active installer before retrying."),
     };
     #[cfg(windows)]
@@ -42,10 +55,28 @@ async fn scan()->Result<Vec<Item>,String>{
     tauri::async_runtime::spawn_blocking(|| -> Result<Vec<Item>,String>{
         let mut items=ITEMS.try_lock().map_err(|_|"Busy")?;
         items.clear();
-        let mut cmd=Command::new(r"C:\Program Files\PowerShell\7\pwsh.exe");
-        cmd.args(["-NoProfile","-NonInteractive","-Command",include_str!("scan.ps1")]);
-        let (code,data)=run(cmd, Operation::Scan)?;
-        if code!=0 {return Err("Scan failed. Check Microsoft.WinGet.Client, the official winget source and source agreements.".into())}
+        let mut check = winget()?;
+        check.arg("--version");
+        if run(check, Operation::CheckAlias)?.0 != 0 {
+            return Err("WINGET_ALIAS".into());
+        }
+
+        let exe = std::env::current_exe().map_err(|_| "MODULE_MISSING")?;
+        let module = exe.parent().ok_or("MODULE_MISSING")?
+            .join("Microsoft.WinGet.Client").join("Microsoft.WinGet.Client.psd1");
+        if !module.is_file() {
+            return Err("MODULE_MISSING".into());
+        }
+        let mut cmd = windows_shell()?;
+        cmd.env("RELEVE_WINGET_MANIFEST", module);
+        cmd.args(["-NoProfile", "-NonInteractive", "-Command", include_str!("scan.ps1")]);
+        let (code, data) = run(cmd, Operation::Scan)?;
+        match code {
+            0 => (),
+            21 => return Err("MODULE_LOAD".into()),
+            22 => return Err("WINGET_SOURCE".into()),
+            _ => return Err("WINGET_SCAN".into()),
+        }
         let mut rows:Vec<Item>=serde_json::from_slice(&data).map_err(|_|"Invalid inventory")?;
         let mut seen=std::collections::HashSet::new();
         let mut duplicates=std::collections::HashSet::new();
@@ -73,8 +104,7 @@ async fn upgrade(id:String,target:String)->Result<String,String>{
         let index=items.iter().position(|i|i.id==id && i.target==target && policy::valid(&target))
             .ok_or("Rescan required")?;
         items.remove(index);
-        let mut cmd=Command::new(std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")
-            .ok_or("Windows required")?).join(r"Microsoft\WindowsApps\winget.exe"));
+        let mut cmd = winget()?;
         cmd.args(["upgrade","--id",&id,"--exact","--version",&target,"--source","winget","--disable-interactivity"]);
         policy::outcome(run(cmd, Operation::Upgrade)?.0)
     }).await.map_err(|_|"Update interrupted")?

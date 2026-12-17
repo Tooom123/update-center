@@ -1,12 +1,12 @@
 {
     "mainBinaryName": "releve",
     "productName": "Relève",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "identifier": "org.updatecenter.desktop",
     "build": {
-        "beforeDevCommand": "npm run icons && npm run dev",
+        "beforeDevCommand": "npm run native-assets && npm run dev",
         "devUrl": "http://127.0.0.1:1420",
-        "beforeBuildCommand": "npm run icons && npm run build",
+        "beforeBuildCommand": "npm run native-assets && npm run build",
         "frontendDist": "../dist"
     },
     "app": {
@@ -24,5 +24,19 @@
             "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'"
         }
     },
-    "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+    "bundle": {
+        "active": true,
+        "icon": ["icons/icon.ico"],
+        "targets": ["nsis"],
+        "resources": {
+            "vendor/Microsoft.WinGet.Client/": "Microsoft.WinGet.Client/",
+            "../public/Inter-LICENSE.txt": "Inter-LICENSE.txt",
+            "../LICENSE": "LICENSE.txt"
+        },
+        "windows": {
+            "nsis": {
+                "installMode": "currentUser"
+            }
+        }
+    }
 }

@@ -32,3 +32,8 @@ Two independent screenshot-only review rounds by the same reviewer. Replaced pas
 Local commands: npm run icons, npm run build, npm run lint, npm audit (clean), npm test (11 passed), CHROMIUM_PATH pointing to cached Chromium npm run e2e (7 passed including 800x540 and 60 long package identifiers). View docs/demo.png, docs/dark.png, docs/review.png. New artifact and executable names are Releve-Windows-x64 and releve.exe. Use gh run list -L 1 and gh run download RUN_ID -n Releve-Windows-x64 to check distribution. No live installs were attempted.
 
 4b2865d built releve.exe on Windows. The first Edge test exceeded 15 seconds during browser setup on the hosted runner, before assertions. Six other scenarios passed. Increased the hosted runner timeout for Edge startup and setup. No test cases or assertions removed.
+
+## 0.1.1 setup
+Replaces the fixed pwsh.exe path and global module requirement. A current-user NSIS setup packages a private, SHA-256 pinned Microsoft.WinGet.Client 1.30.320 for Windows PowerShell 5.1. App scans check the WinGet alias before launch and show specific recovery instructions. The artifact now contains Releve-Setup.exe instead of the standalone releve.exe. Earlier distribution notes are obsolete.
+
+Local commands: node scripts/prepare-winget.mjs (verified pinned package), npm audit (clean), npm run lint, npm test (11 passed), npm run build, CHROMIUM_PATH pointing to cached Chromium npm run e2e (8 passed). Windows CI checks module import from extracted installer contents without installing system software. Still validate interactive setup and first scan on a clean Windows 11 workstation with and without App Installer. No live software updates authorized.
