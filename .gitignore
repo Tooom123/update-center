@@ -11,7 +11,7 @@ AGENTS.md
 .aws/
 .codex/
 .history/
-/src-tauri/icons/icon.ico
+/src-tauri/icons/
 test-results/
 playwright-report/
 /artifacts/

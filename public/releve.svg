@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" role="img" aria-label="Relève">
+ <rect width="64" height="64" rx="15" fill="#103636"/>
+ <path fill="#ff8758" d="M10 32 23 10h19c12 0 16 11 10 20-3 5-7 7-13 8l11 16H36L23 34l4-7h11c6 0 8-7 2-7H29l-7 12z"/>
+ <path fill="#ffdbad" d="M19 36h12L20 54H8z"/>
+ <path fill="#ff8758" d="m23 34 8 1-4 6z"/>
+</svg>

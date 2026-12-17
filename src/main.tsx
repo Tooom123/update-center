@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-    AppWindow,
-    ArrowDownToLine,
+    Search,
+    Monitor,
+    ArrowRight,
     Boxes,
     CircleCheck,
-    CircleHelp,
     Cpu,
     Database,
     Download,
@@ -18,6 +18,7 @@ import {
 import { inventory, Report, Scan, sections } from "./inventory";
 import { InventoryPanel } from "./InventoryPanel";
 import { Item, normalize, provider, queue, status } from "./provider";
+import { Brand, Folds, Identity, UpdateMessage } from "./Brand";
 import "./style.css";
 
 const p = provider(new URLSearchParams(location.search).has("demo"));
@@ -48,7 +49,6 @@ const statuses = [
 ];
 type Page = (typeof pages)[number];
 const overview = ["Monitored", "Available", "Up to date", "Unknown"];
-const metrics = [Boxes, Download, CircleCheck, CircleHelp];
 
 function saved<T>(key: string, initial: T) {
     const name = p.source + key;
@@ -198,13 +198,20 @@ function App() {
         setProgress("");
         await scan();
     }
+    const updateButton = (
+        <button
+            className="primary"
+            disabled={busy || !!error || !eligible.length}
+            onClick={() => open(eligible)}
+        >
+            <Download size={16} />
+            Update All ({eligible.length})
+        </button>
+    );
     return (
         <div data-theme={theme} className="flex min-h-screen">
             <aside>
-                <strong>
-                    <ArrowDownToLine size={22} />
-                    Update Center
-                </strong>
+                <Brand />
                 <nav aria-label="Main">
                     {pages.map((title, i) => {
                         const Icon = icons[i];
@@ -226,24 +233,37 @@ function App() {
                         );
                     })}
                 </nav>
-                <small>
-                    {p.source === "Demo"
-                        ? "Demo · Simulation only"
-                        : "Windows 11 · WinGet"}
-                </small>
+                <Folds />
+                <footer>
+                    <Monitor size={18} />
+                    <div>
+                        <strong>
+                            {p.source === "Demo" ? "Demo mode" : "Windows 11"}
+                        </strong>
+                        <small>
+                            {p.source === "Demo"
+                                ? "Simulated inventory"
+                                : "WinGet"}
+                        </small>
+                    </div>
+                </footer>
             </aside>
             <main className="flex-1 min-w-0">
-                <header>
+                <header className="top">
                     <h1 ref={heading} tabIndex={-1}>
                         {review.length ? "Review updates" : page}
                     </h1>
-                    {p.source === "Demo" && <b className="badge">DEMO</b>}
                     {!review.length && (
-                        <button
-                            className="ml-auto"
-                            disabled={busy}
-                            onClick={scan}
-                        >
+                        <small role="status" className="last-scan">
+                            {scanning
+                                ? "Scanning applications…"
+                                : time
+                                  ? "Last app scan  " + time
+                                  : "No app scan yet"}
+                        </small>
+                    )}
+                    {!review.length && (
+                        <button className="scan" disabled={busy} onClick={scan}>
                             <RefreshCw size={16} />
                             Scan
                         </button>
@@ -276,17 +296,7 @@ function App() {
                         </header>
                         <progress aria-label="Installing" />
                     </section>
-                ) : (
-                    !extra &&
-                    page !== "Settings" && (
-                        <p role="status">
-                            {scanning
-                                ? "Scanning applications…"
-                                : "Last application scan · " +
-                                  (time || "Never")}
-                        </p>
-                    )
-                )}
+                ) : null}
                 {!extra && page !== "Settings" && error && (
                     <section role="alert">
                         {error}{" "}
@@ -294,15 +304,13 @@ function App() {
                     </section>
                 )}
                 {review.length ? (
-                    <section>
+                    <section className="review">
                         <h2>
-                            {selected.length} selected · Download size unknown
+                            {selected.length} of {review.length} selected
                         </h2>
                         <p>
-                            Review every package below. Update All includes
-                            eligible apps across all filters. Installers may
-                            request permission. A failure or a reported restart
-                            stops the queue.
+                            Update All includes eligible applications across
+                            filters. Download size unknown.
                         </p>
                         {review.map((r) => (
                             <article key={r.id}>
@@ -320,10 +328,21 @@ function App() {
                                             )
                                         }
                                     />{" "}
-                                    {r.name} · {r.id} · {r.version} → {r.target}
+                                    <Identity
+                                        item={r}
+                                        demo={p.source === "Demo"}
+                                    />
+                                    <span className="versions">
+                                        {r.version} <ArrowRight size={14} />{" "}
+                                        {r.target}
+                                    </span>
                                 </label>
                             </article>
                         ))}
+                        <p>
+                            Installers may request permission. A failure or
+                            restart request stops the queue.
+                        </p>
                         <header>
                             <button onClick={() => open([])}>Back</button>{" "}
                             <button
@@ -336,7 +355,7 @@ function App() {
                         </header>
                     </section>
                 ) : page === "Settings" ? (
-                    <section>
+                    <section className="preferences">
                         <label>
                             Appearance{" "}
                             <select
@@ -399,40 +418,68 @@ function App() {
                 ) : (
                     <>
                         {page === "Overview" && (
-                            <div className="summary grid grid-cols-4 gap-3 my-6">
-                                {overview.map((title, i) => {
-                                    const Icon = metrics[i];
-                                    return (
-                                        <section key={title}>
-                                            <Icon size={20} />
-                                            <strong className="block text-3xl mt-2">
-                                                {time ? counts[i] : "—"}
-                                            </strong>
-                                            <small>{title}</small>
-                                        </section>
-                                    );
-                                })}
-                            </div>
+                            <section className="summary">
+                                <header>
+                                    <h2>
+                                        {time ? (
+                                            <UpdateMessage
+                                                count={updates.length}
+                                            />
+                                        ) : scanning ? (
+                                            "Scanning applications…"
+                                        ) : (
+                                            "Inventory unavailable"
+                                        )}
+                                    </h2>
+                                    {updateButton}
+                                </header>
+                                <div className="meter" aria-hidden="true">
+                                    {counts
+                                        .slice(1)
+                                        .map(
+                                            (count, i) =>
+                                                count > 0 && (
+                                                    <i
+                                                        key={i}
+                                                        className={
+                                                            "tone-" + (i + 1)
+                                                        }
+                                                        style={{ flex: count }}
+                                                    />
+                                                ),
+                                        )}
+                                </div>
+                                <div className="legend">
+                                    {overview.map((title, i) => (
+                                        <button
+                                            key={title}
+                                            aria-pressed={filter === i}
+                                            onClick={() =>
+                                                select(filter === i ? 0 : i)
+                                            }
+                                        >
+                                            {i !== 0 && (
+                                                <i className={"tone-" + i} />
+                                            )}
+                                            <b>{time ? counts[i] : "—"}</b>
+                                            {title}
+                                        </button>
+                                    ))}
+                                </div>
+                            </section>
                         )}
-                        <header className="flex-wrap">
-                            <h2>{p.source} applications</h2>
-                            <button
-                                className="primary ml-auto"
-                                disabled={busy || !!error || !eligible.length}
-                                onClick={() => open(eligible)}
-                            >
-                                <Download size={17} />
-                                Update All ({eligible.length})
-                            </button>
-                        </header>
                         <div className="toolbar">
-                            <input
-                                type="search"
-                                placeholder="Search applications"
-                                aria-label="Search applications"
-                                value={search}
-                                onChange={(e) => find(e.target.value)}
-                            />
+                            <h2>Applications</h2>
+                            <label className="search">
+                                <Search size={16} />
+                                <input
+                                    type="search"
+                                    placeholder="Search applications"
+                                    aria-label="Search applications"
+                                    value={search}
+                                    onChange={(e) => find(e.target.value)}
+                                />
+                            </label>
                             {page !== "Updates" && (
                                 <select
                                     aria-label="Status"
@@ -446,8 +493,16 @@ function App() {
                                     ))}
                                 </select>
                             )}
-                            <small>{visible.length} results</small>
+                            {page !== "Overview" && updateButton}
                         </div>
+                        {visible.length > 0 && (
+                            <div className="columns gridrow" aria-hidden="true">
+                                <span>Application</span>
+                                <span>Installed version</span>
+                                <span>Latest known</span>
+                                <span>Action</span>
+                            </div>
+                        )}
                         {!visible.length && !busy && (
                             <p>
                                 {page === "Updates" && !updates.length
@@ -455,63 +510,76 @@ function App() {
                                     : "No matching applications."}
                             </p>
                         )}
-                        {visible.map((r, i) => (
-                            <article key={r.id + i}>
-                                <span className="tile">
-                                    <AppWindow size={21} />
-                                </span>
-                                <div className="flex-1 min-w-0">
-                                    <strong>{r.name || r.id}</strong>
-                                    <small className="block">
-                                        {r.id} · {r.version || "Unknown"}{" "}
-                                        {r.target && " → " + r.target}
-                                    </small>
-                                </div>
-                                {r.target ? (
-                                    <>
-                                        <label>
-                                            <input
-                                                type="checkbox"
-                                                checked={excluded.includes(
-                                                    r.id,
-                                                )}
-                                                onChange={() =>
-                                                    exclude(
-                                                        excluded.includes(r.id)
-                                                            ? excluded.filter(
-                                                                  (x) =>
-                                                                      x !==
-                                                                      r.id,
-                                                              )
-                                                            : [
-                                                                  ...excluded,
-                                                                  r.id,
-                                                              ],
-                                                    )
-                                                }
-                                            />{" "}
-                                            Exclude
-                                        </label>
-                                        <button
-                                            disabled={
-                                                busy ||
-                                                !!error ||
-                                                excluded.includes(r.id)
-                                            }
-                                            onClick={() => open([r])}
-                                        >
-                                            Update
-                                        </button>
-                                    </>
-                                ) : (
-                                    <small
-                                        className={r.current ? "current" : ""}
+                        {visible.map((r, i) => {
+                            const blocked = excluded.includes(r.id);
+                            return (
+                                <article
+                                    className="gridrow package"
+                                    key={r.id + i}
+                                >
+                                    <Identity
+                                        item={r}
+                                        demo={p.source === "Demo"}
+                                    />
+                                    <span className="version">
+                                        {r.version || "Unknown"}
+                                    </span>
+                                    <span
+                                        className={
+                                            "version " +
+                                            (r.target ? "newer" : "")
+                                        }
                                     >
-                                        {status(r)}
-                                    </small>
-                                )}
-                            </article>
-                        ))}
+                                        {r.target ||
+                                            (r.current ? r.version : "—")}
+                                    </span>
+                                    {r.target ? (
+                                        <div className="actions">
+                                            <label>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={blocked}
+                                                    onChange={() =>
+                                                        exclude(
+                                                            blocked
+                                                                ? excluded.filter(
+                                                                      (x) =>
+                                                                          x !==
+                                                                          r.id,
+                                                                  )
+                                                                : [
+                                                                      ...excluded,
+                                                                      r.id,
+                                                                  ],
+                                                        )
+                                                    }
+                                                />
+                                                Exclude
+                                            </label>
+                                            <button
+                                                disabled={
+                                                    busy || !!error || blocked
+                                                }
+                                                onClick={() => open([r])}
+                                            >
+                                                Update
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <small
+                                            className={
+                                                r.current ? "current" : ""
+                                            }
+                                        >
+                                            {r.current && (
+                                                <CircleCheck size={15} />
+                                            )}
+                                            {status(r)}
+                                        </small>
+                                    )}
+                                </article>
+                            );
+                        })}
                     </>
                 )}
             </main>

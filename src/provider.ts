@@ -65,8 +65,8 @@ export function provider(demo: boolean): Provider {
         const rows = ["Canvas", "Orbit", "Atlas", "Studio"].map((name, i) => ({
             name,
             id: "Demo." + name,
-            version: "1.0",
-            target: i < 2 ? "2.0" : "",
+            version: ["4.6.1", "12.8.0", "3.14.2", "6.0.4"][i],
+            target: ["4.8.0", "12.9.1"][i] ?? "",
             current: i === 2,
         }));
         return {

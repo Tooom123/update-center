@@ -31,13 +31,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path download
-          Copy-Item src-tauri/target/release/update-center.exe,src-tauri/Cargo.lock,LICENSE,README.md download/
-          $hash = (Get-FileHash download/update-center.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  update-center.exe" | Set-Content download/SHA256SUMS -Encoding ascii
-          "SHA-256 of update-center.exe: $hash" >> $env:GITHUB_STEP_SUMMARY
+          Copy-Item src-tauri/target/release/releve.exe,src-tauri/Cargo.lock,LICENSE,public/Inter-LICENSE.txt,README.md download/
+          $hash = (Get-FileHash download/releve.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  releve.exe" | Set-Content download/SHA256SUMS -Encoding ascii
+          "SHA-256 of releve.exe: $hash" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
-          name: Update-Center-Windows-x64
+          name: Releve-Windows-x64
           path: download/
           if-no-files-found: error
           retention-days: 30

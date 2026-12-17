@@ -23,3 +23,6 @@ GitHub main is authoritative. Old .history and bundle files belong to early deve
 On a Windows 11 x64 test machine compare the inventory with winget list --source winget, Device Manager and both launchers. Check an extra Steam library and an absent launcher. Confirm Windows Update results against Settings. Test missing module, signed-out launcher and offline states. Verify keyboard-only review and cancellation with simulated data. A real package installation, UAC, installer prompts, restart behavior and launcher protocol handling still require supervised validation. Never install real updates for a test without authorization.
 
 Next milestones include signing, additional launcher adapters, optional scheduled scans and notifications. No automatic firmware changes, forced restart, background installation or paid service.
+
+## Relève design
+67994fe passed native CI. Rebranded the window and executable as Relève (releve.exe). Keep the Tauri identifier, storage keys and repository URL stable. npm run icons creates native assets from public/releve.svg. Added local Inter type and its license. Ran npm run build, npm test (11 passed) and npm run e2e with cached Chromium (5 passed). A separate reviewer assessed screenshots only. Follow up on compact layout, controls, visual hierarchy and icon treatment.

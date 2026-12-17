@@ -8,9 +8,11 @@
         "test": "vitest run src",
         "e2e": "playwright test",
         "desktop": "tauri build --no-bundle",
-        "lint": "prettier --check src"
+        "lint": "prettier --check src",
+        "icons": "tauri icon public/releve.svg --output src-tauri/icons"
     },
     "dependencies": {
+        "@fontsource-variable/inter": "5.3.2",
         "react": "18.3.1",
         "react-dom": "18.3.1"
     },
