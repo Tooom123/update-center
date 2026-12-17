@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod inventory;
 mod policy;
+mod transfers;
 use std::{process::{Command, Stdio}, sync::Mutex, time::Duration, io::Read};
 use wait_timeout::ChildExt;
 
@@ -8,7 +9,8 @@ use wait_timeout::ChildExt;
 struct Item { id:String, name:String, version:String, target:String, current:bool }
 static ITEMS: Mutex<Vec<Item>> = Mutex::new(Vec::new());
 
-enum Operation { Scan, Upgrade, CheckAlias }
+type Samples = tauri::ipc::Channel<(u64, u64)>;
+enum Operation { Scan, Upgrade(Samples), CheckAlias }
 
 fn winget() -> Result<Command,String> {
     let path = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")
@@ -23,10 +25,10 @@ fn windows_shell() -> Result<Command,String> {
 }
 
 fn run(mut cmd:Command, operation: Operation)->Result<(u32,Vec<u8>),String>{
-    let (seconds, stdout, unavailable, timeout) = match operation {
+    let (seconds, stdout, unavailable, timeout) = match &operation {
         Operation::Scan => (120, Stdio::piped(), "Windows PowerShell could not start. Check whether Windows PowerShell is disabled by your administrator.", "Scan timed out. Try again later."),
         Operation::CheckAlias => (15, Stdio::null(), "WINGET_ALIAS", "WinGet did not respond. Close any pending App Installer dialogs and try again."),
-        Operation::Upgrade => (3600, Stdio::null(), "WinGet unavailable. Check App Installer and its execution alias.", "Timed out. Check for an active installer before retrying."),
+        Operation::Upgrade(_) => (3600, Stdio::piped(), "WinGet unavailable. Check App Installer and its execution alias.", "Timed out. Check for an active installer before retrying."),
     };
     #[cfg(windows)]
     {
@@ -36,9 +38,14 @@ fn run(mut cmd:Command, operation: Operation)->Result<(u32,Vec<u8>),String>{
     let mut child = cmd.stdin(Stdio::null()).stderr(Stdio::null()).stdout(stdout)
         .spawn().map_err(|_| unavailable)?;
     let pipe=child.stdout.take();
+    let upgrading = matches!(&operation, Operation::Upgrade(_));
     let reader=std::thread::spawn(move || {
         let mut bytes=Vec::new();
         let Some(pipe)=pipe else {return Ok::<_,std::io::Error>(bytes)};
+        if let Operation::Upgrade(channel) = operation {
+            transfers::observe(pipe, |sample| { let _ = channel.send(sample); });
+            return Ok(bytes);
+        }
         pipe.take(16*1024*1024).read_to_end(&mut bytes).map(|_|bytes)
     });
     let Some(status)=child.wait_timeout(Duration::from_secs(seconds)).map_err(|_|"Wait failed")? else {
@@ -46,6 +53,8 @@ fn run(mut cmd:Command, operation: Operation)->Result<(u32,Vec<u8>),String>{
         let _=child.wait();
         return Err(timeout.into())
     };
+    // A child installer may retain the stdout handle after WinGet exits.
+    if upgrading { return Ok((status.code().unwrap_or(-1) as u32, Vec::new())); }
     let bytes=reader.join().map_err(|_|"Reader failed")?.map_err(|_|"Read failed")?;
     Ok((status.code().unwrap_or(-1) as u32,bytes))
 }
@@ -98,7 +107,7 @@ async fn scan()->Result<Vec<Item>,String>{
 }
 
 #[tauri::command]
-async fn upgrade(id:String,target:String)->Result<String,String>{
+async fn upgrade(id:String,target:String,samples:Samples)->Result<String,String>{
     tauri::async_runtime::spawn_blocking(move || -> Result<String,String>{
         let mut items=ITEMS.try_lock().map_err(|_|"Busy")?;
         let index=items.iter().position(|i|i.id==id && i.target==target && policy::valid(&target))
@@ -106,11 +115,11 @@ async fn upgrade(id:String,target:String)->Result<String,String>{
         items.remove(index);
         let mut cmd = winget()?;
         cmd.args(["upgrade","--id",&id,"--exact","--version",&target,"--source","winget","--disable-interactivity"]);
-        policy::outcome(run(cmd, Operation::Upgrade)?.0)
+        policy::outcome(run(cmd, Operation::Upgrade(samples))?.0)
     }).await.map_err(|_|"Update interrupted")?
 }
 
 fn main(){
-    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade,inventory::windows_updates,inventory::devices,inventory::libraries,inventory::destination])
+    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade,inventory::game_action,inventory::steam_status,inventory::windows_updates,inventory::devices,inventory::libraries,inventory::destination])
         .run(tauri::generate_context!()).expect("Desktop startup failed");
 }

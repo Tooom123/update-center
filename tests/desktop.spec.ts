@@ -227,3 +227,108 @@ test("missing WinGet offers Microsoft setup and a safe retry", async ({
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.getByText("Update All (1)")).toBeEnabled();
 });
+test("per-game actions pass inventory identity only and track the Steam manifest", async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const requests: unknown[] = [];
+        Object.assign(window, {
+            requests,
+            __TAURI__: {
+                core: {
+                    invoke: async (command: string, args: any) => {
+                        if (command === "scan") return [];
+                        if (command === "devices")
+                            return { rows: [], warnings: [] };
+                        if (command === "libraries")
+                            return {
+                                warnings: [],
+                                rows: ["Steam", "Epic Games"].map(
+                                    (source, i) => ({
+                                        name: "Title " + i,
+                                        source,
+                                        id: String(i + 1),
+                                        version: "1",
+                                        actionable: true,
+                                    }),
+                                ),
+                            };
+                        if (command === "game_action") {
+                            requests.push(args);
+                            return;
+                        }
+                        if (command === "steam_status" && args.id === 1)
+                            return {
+                                phase: "Downloading",
+                                done: 512,
+                                total: 1024,
+                            };
+                        throw Error("Unexpected command");
+                    },
+                },
+            },
+        });
+    });
+    await page.goto("/");
+    await page.getByText("Gaming", { exact: true }).click();
+    await page.getByRole("button", { name: /Update in Steam/ }).click();
+    await expect(page.getByRole("progressbar")).toHaveAttribute(
+        "aria-valuenow",
+        "50",
+    );
+    await page.getByText("Stop tracking").click();
+    await expect(page.getByRole("progressbar")).toHaveCount(0);
+    await page.getByRole("button", { name: /Check in Epic/ }).click();
+    await expect(
+        page.getByText(/Update check requested for Title 1/),
+    ).toBeVisible();
+    expect(await page.evaluate(() => (window as any).requests)).toEqual([
+        { source: "Steam", id: "1" },
+        { source: "Epic Games", id: "2" },
+    ]);
+});
+test("real queue accepts numeric transfer events without treating a transfer as an install result", async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        class Channel {
+            onmessage = (_v: number[]) => {};
+        }
+        Object.assign(window, {
+            __TAURI__: {
+                core: {
+                    Channel,
+                    invoke: async (command: string, args: any) => {
+                        if (command === "scan")
+                            return [
+                                {
+                                    name: "Editor",
+                                    id: "Vendor.Editor",
+                                    version: "1",
+                                    target: "2",
+                                },
+                            ];
+                        if (command === "upgrade") {
+                            args.samples.onmessage([512, 1024]);
+                            await new Promise((resolve) =>
+                                Object.assign(window, { finish: resolve }),
+                            );
+                            return "WinGet succeeded";
+                        }
+                        return { rows: [], warnings: [] };
+                    },
+                },
+            },
+        });
+    });
+    await page.goto("/");
+    await page.getByText("Update All (1)").click();
+    await page.getByText("Confirm installation (1)").click();
+    await expect(page.getByRole("progressbar")).toHaveAttribute(
+        "aria-valuenow",
+        "50",
+    );
+    await expect(page.getByText("WinGet succeeded")).toHaveCount(0);
+    await page.evaluate(() => (window as any).finish());
+    await expect(page.getByText("WinGet succeeded")).toBeVisible();
+});

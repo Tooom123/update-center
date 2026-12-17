@@ -21,6 +21,8 @@ import { Item, normalize, provider, queue, status } from "./provider";
 import { Brand, Folds, Identity, UpdateMessage } from "./Brand";
 import { PackageActions } from "./PackageActions";
 import { ScanHelp } from "./ScanHelp";
+import { TransferPanel } from "./TransferPanel";
+import type { Transfer } from "./transfer";
 import "./style.css";
 
 const p = provider(new URLSearchParams(location.search).has("demo"));
@@ -97,6 +99,7 @@ function App() {
     const [theme, setTheme, themeError] = saved("theme", "System");
     const [scanning, setScanning] = useState(true),
         [error, fail] = useState("");
+    const [meter, setMeter] = useState<Transfer>({ phase: "Preparing" });
     const [progress, setProgress] = useState(""),
         [stopping, setStopping] = useState(false);
     const [review, preview] = useState<Item[]>([]),
@@ -192,9 +195,17 @@ function App() {
             p,
             selected,
             () => stop.current,
-            (name) =>
-                setProgress(++count + " / " + selected.length + " · " + name),
+            (name) => {
+                setMeter({
+                    phase:
+                        p.source === "Demo"
+                            ? "Simulating update"
+                            : "Running WinGet",
+                });
+                setProgress(++count + " / " + selected.length + " · " + name);
+            },
             record,
+            (done, total) => setMeter({ phase: "Transferring", done, total }),
         );
         if (count < selected.length)
             record("Queue stopped · " + (selected.length - count) + " skipped");
@@ -288,23 +299,29 @@ function App() {
                     </p>
                 )}
                 {progress ? (
-                    <section role="status">
-                        <header>
-                            {progress}
-                            <button
-                                disabled={stopping}
-                                onClick={() => {
-                                    stop.current = true;
-                                    setStopping(true);
-                                }}
-                            >
-                                {stopping
-                                    ? "Stopping after current installer…"
-                                    : "Cancel remaining"}
-                            </button>
-                        </header>
-                        <progress aria-label="Installing" />
-                    </section>
+                    <TransferPanel
+                        key={progress}
+                        source={p.source + " · Application queue"}
+                        title={progress}
+                        value={meter}
+                    >
+                        <p>
+                            {meter.done === undefined
+                                ? "Waiting for transfer details. Installers may request permission."
+                                : "Approximate transfer figures from WinGet. Time excludes installation."}
+                        </p>
+                        <button
+                            disabled={stopping}
+                            onClick={() => {
+                                stop.current = true;
+                                setStopping(true);
+                            }}
+                        >
+                            {stopping
+                                ? "Stopping after current installer…"
+                                : "Cancel remaining"}
+                        </button>
+                    </TransferPanel>
                 ) : null}
                 {!extra && page !== "Settings" && error && (
                     <ScanHelp error={error} cached={!!time} retry={scan} />
@@ -459,7 +476,7 @@ function App() {
                     </>
                 ) : extra ? (
                     <InventoryPanel
-                        key={extra}
+                        key={extra + generation.current}
                         section={extra}
                         report={
                             reports[

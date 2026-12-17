@@ -1,4 +1,7 @@
+import type { Transfer } from "./transfer";
 export type Entry = {
+    actionable?: boolean;
+    transfer?: Transfer | null;
     source: string;
     id: string;
     name: string;
@@ -43,7 +46,12 @@ export function destination(entry: Entry) {
 }
 
 export async function native<T>(
-    command: Scan | "windows_updates" | "destination",
+    command:
+        | Scan
+        | "windows_updates"
+        | "destination"
+        | "game_action"
+        | "steam_status",
     args?: object,
 ): Promise<T> {
     const api = (window as any).__TAURI__?.core;

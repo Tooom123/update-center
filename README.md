@@ -22,12 +22,22 @@ Review any agreements directly. The scanner expects the [default winget source](
 - **Overview, Updates and Installed** show WinGet records. A known installed version matching the first catalog version with an explicit negative update flag counts as up to date. Unmatched, ambiguous and uncertain records stay unknown. A catalog match cannot guarantee installer compatibility.
 - **Update All** includes eligible packages across filters. Review the list, deselect entries or open the **…** menu on a row to exclude that package persistently. Individual updates have the same confirmation step. Relève runs exact package IDs and versions sequentially, with no agreement acceptance or restart flags. Installers may prompt. Download size, release notes and priority are unavailable.
 - **History** records per-item outcomes. Cancel remaining work between packages. A failure or reported reboot stops the queue, followed by a rescan. WinGet may omit restart information. A timed-out installer may keep running. Check Windows before retrying and keep Relève open during installations.
-- **Gaming** reads Steam libraries with steamlocate and local Epic Games .item manifests under ProgramData. An entry can represent a tool, demo or stale record. Epic discovery examines up to 10,000 directory entries and 2 MiB per file. Use the launcher buttons to request Steam downloads or open Epic, then use its Library. Windows must have the corresponding protocol handler. Check the client for actual update status. No game is launched or patched by Relève.
+- **Gaming** reads Steam libraries with steamlocate and local Epic Games .item manifests under ProgramData. An entry can represent a tool, demo or stale record. Epic discovery examines up to 10,000 directory entries and 2 MiB per file. Use the per-game actions below. Windows must have the corresponding launcher registered. Games stay outside Update All.
 - **Drivers** reads OS, GPU, CPU and BIOS information using CIM. Vendor links open support pages. **Check Windows updates** asks Windows Update Agent for applicable non-hidden updates through the configured service. This runs on request and can take up to two minutes. Review and install in Windows Settings. Driver branches, firmware and BIOS remain manual.
 - **Registry** reads both uninstall views in HKLM and HKCU. Only entries with matching hive, key hash, name and version are combined across views. Registry entries may overlap with WinGet and stay outside dashboard counts.
 - **Settings** controls appearance and restores excluded packages.
 
 [Dark appearance](docs/dark.png) · [Review screen](docs/review.png)
+
+## Game updates and transfers
+
+![Transfer panel in explicit demo mode](docs/transfers.png)
+
+- **Steam** — **Update in Steam** requests the game's library page and starts tracking it. Choose Update there if offered. If navigation fails, open Steam downloads or find the title manually. **Track** reads that title's local manifest every two seconds while Gaming is open. Steam writes counters intermittently and can pause, stage or verify files. Use Steam for download controls. Stop tracking only stops observation.
+- **Epic** — **Check in Epic** sends the documented [updatecheck](https://dev.epicgames.com/docs/epic-games-store/protocol-activation) request when the manifest contains a unique, valid namespace, catalog ID and artifact ID. Complete the update and see progress in the Epic launcher. Windows accepting a URI does not confirm the result. Unmatched titles retain the launcher and help links.
+- **WinGet** — the confirmed queue can show transfers when the CLI emits recognized byte counters. These values can be rounded or relate to source refreshes. Relève never forwards console text. An indeterminate bar means no count is available. The process exit status remains authoritative.
+- **Rate and time** — measured changes over a rolling window, for the current phase only. Missing, paused, reset or stale counters suppress estimates. A transfer reaching 100% does not mean installation succeeded. Motion respects reduced-motion preferences.
+- In browser demo mode, choose **Gaming → Simulate update** to preview a download and staging without invoking a launcher.
 
 ## Privacy and architecture
 

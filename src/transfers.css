@@ -1,0 +1,117 @@
+.transfer {
+    font-variant-numeric: tabular-nums;
+}
+.transfer header {
+    justify-content: flex-start;
+    gap: 14px;
+}
+section.transfer:not(.summary) header {
+    margin: 0;
+}
+.transfer-name {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+.speed-chart {
+    margin-left: auto;
+    width: 24%;
+    height: 44px;
+    color: var(--teal);
+}
+.phase,
+.transfer footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.phase {
+    margin: 20px 0 9px;
+    font-size: 13px;
+}
+.phase b {
+    color: var(--accent);
+    font-size: 16px;
+}
+.track {
+    height: 7px;
+    background: var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+}
+.track div {
+    height: 100%;
+    background: #d85020;
+    transition: width 0.5s ease-out;
+    border-radius: inherit;
+}
+.track.pending div {
+    width: 26% !important;
+    animation: travel 1.65s ease-in-out infinite alternate;
+}
+@keyframes travel {
+    from {
+        transform: translateX(-20%);
+    }
+    to {
+        transform: translateX(310%);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .track.pending div {
+        animation: none;
+        width: 100% !important;
+        background: repeating-linear-gradient(
+            110deg,
+            var(--line) 0 5px,
+            var(--muted) 5px 8px
+        );
+    }
+    .track div {
+        transition: none;
+    }
+}
+.transfer dl {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr 1fr 0.8fr;
+    gap: 12px;
+    margin: 20px 0;
+}
+.transfer dt {
+    color: var(--muted);
+    font-size: 12px;
+}
+.transfer dd {
+    font-size: 14px;
+    margin: 4px 0 0;
+    font-weight: 575;
+}
+.transfer footer {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+}
+.transfer footer p {
+    margin: 0;
+    font-size: 12px;
+}
+@media (max-width: 980px) {
+    .transfer dl {
+        grid-template-columns: 1.4fr 1fr;
+    }
+    .transfer footer {
+        flex-wrap: wrap;
+    }
+}
+.game-tools {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+    justify-content: end;
+}
+.game-tools button {
+    font-size: 12px;
+}
+.game-tools .primary {
+    padding: 7px 12px;
+}

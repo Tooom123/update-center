@@ -5,10 +5,11 @@ export type Item = {
     target: string;
     current?: boolean;
 };
+type OnSample = (done: number, total: number) => void;
 export type Provider = {
     source: "WinGet" | "Demo";
     scan(): Promise<Item[]>;
-    update(item: Item): Promise<string>;
+    update(item: Item, onSample?: OnSample): Promise<string>;
     cancellation: "between";
 };
 
@@ -94,7 +95,21 @@ export function provider(demo: boolean): Provider {
         source: "WinGet",
         cancellation: "between",
         scan: () => invoke<Item[]>("scan"),
-        update: ({ id, target }) => invoke<string>("upgrade", { id, target }),
+        async update({ id, target }, onSample) {
+            const api = (window as any).__TAURI__?.core;
+            if (!api?.Channel)
+                throw Error("Desktop progress channel unavailable");
+            const samples = new api.Channel();
+            let active = true;
+            samples.onmessage = ([done, total]: [number, number]) => {
+                if (active) onSample?.(done, total);
+            };
+            try {
+                return await invoke<string>("upgrade", { id, target, samples });
+            } finally {
+                active = false;
+            }
+        },
     };
 }
 
@@ -104,13 +119,14 @@ export async function queue(
     stop: () => boolean,
     start: (s: string) => void,
     record: (s: string) => void,
+    onSample?: OnSample,
 ) {
     for (const item of items) {
         if (stop()) break;
         start(item.name);
         let result: string;
         try {
-            result = await p.update(item);
+            result = await p.update(item, onSample);
         } catch (e) {
             record(item.id + " · " + String(e));
             break;
