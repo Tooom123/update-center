@@ -8,14 +8,20 @@ use wait_timeout::ChildExt;
 struct Item { id:String, name:String, version:String, target:String, current:bool }
 static ITEMS: Mutex<Vec<Item>> = Mutex::new(Vec::new());
 
-fn run(mut cmd:Command, seconds:u64)->Result<(u32,Vec<u8>),String>{
+enum Operation { Scan, Upgrade }
+
+fn run(mut cmd:Command, operation: Operation)->Result<(u32,Vec<u8>),String>{
+    let (seconds, stdout, unavailable, timeout) = match operation {
+        Operation::Scan => (120, Stdio::piped(), "PowerShell unavailable. Check your Windows installation and PowerShell 7.", "Scan timed out. Try again later."),
+        Operation::Upgrade => (3600, Stdio::null(), "WinGet unavailable. Check App Installer and its execution alias.", "Timed out. Check for an active installer before retrying."),
+    };
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x08000000);
     }
-    let mut child=cmd.stdin(Stdio::null()).stderr(Stdio::null()).stdout(if seconds==120 {Stdio::piped()} else {Stdio::null()})
-        .spawn().map_err(|_|if seconds==120 {"PowerShell unavailable. Check your Windows installation and PowerShell 7."} else {"WinGet unavailable. Check App Installer and its execution alias."})?;
+    let mut child = cmd.stdin(Stdio::null()).stderr(Stdio::null()).stdout(stdout)
+        .spawn().map_err(|_| unavailable)?;
     let pipe=child.stdout.take();
     let reader=std::thread::spawn(move || {
         let mut bytes=Vec::new();
@@ -25,7 +31,7 @@ fn run(mut cmd:Command, seconds:u64)->Result<(u32,Vec<u8>),String>{
     let Some(status)=child.wait_timeout(Duration::from_secs(seconds)).map_err(|_|"Wait failed")? else {
         let _=child.kill();
         let _=child.wait();
-        return Err("Timed out. Check for an active installer before retrying.".into())
+        return Err(timeout.into())
     };
     let bytes=reader.join().map_err(|_|"Reader failed")?.map_err(|_|"Read failed")?;
     Ok((status.code().unwrap_or(-1) as u32,bytes))
@@ -38,7 +44,7 @@ async fn scan()->Result<Vec<Item>,String>{
         items.clear();
         let mut cmd=Command::new(r"C:\Program Files\PowerShell\7\pwsh.exe");
         cmd.args(["-NoProfile","-NonInteractive","-Command",include_str!("scan.ps1")]);
-        let (code,data)=run(cmd,120)?;
+        let (code,data)=run(cmd, Operation::Scan)?;
         if code!=0 {return Err("Scan failed. Check Microsoft.WinGet.Client, the official winget source and source agreements.".into())}
         let mut rows:Vec<Item>=serde_json::from_slice(&data).map_err(|_|"Invalid inventory")?;
         let mut seen=std::collections::HashSet::new();
@@ -70,11 +76,11 @@ async fn upgrade(id:String,target:String)->Result<String,String>{
         let mut cmd=Command::new(std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA")
             .ok_or("Windows required")?).join(r"Microsoft\WindowsApps\winget.exe"));
         cmd.args(["upgrade","--id",&id,"--exact","--version",&target,"--source","winget","--disable-interactivity"]);
-        policy::outcome(run(cmd, 3600)?.0)
+        policy::outcome(run(cmd, Operation::Upgrade)?.0)
     }).await.map_err(|_|"Update interrupted")?
 }
 
 fn main(){
-    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade,inventory::devices,inventory::libraries,inventory::destination])
+    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade,inventory::windows_updates,inventory::devices,inventory::libraries,inventory::destination])
         .run(tauri::generate_context!()).expect("Desktop startup failed");
 }

@@ -8,6 +8,66 @@ const notes = {
     Drivers:
         "Installed hardware and OS versions. Check Windows Update or the manufacturer for newer versions.",
 };
+function WindowsSearch({
+    demo,
+    open,
+}: {
+    demo: boolean;
+    open: (key: string) => Promise<void>;
+}) {
+    const [pending, setPending] = useState(false);
+    const [titles, setTitles] = useState<string[]>();
+    const [error, setError] = useState("");
+    async function check() {
+        setPending(true);
+        setError("");
+        setTitles(undefined);
+        try {
+            setTitles(
+                demo
+                    ? ["Demo quality update"]
+                    : await native<string[]>("windows_updates"),
+            );
+        } catch (e) {
+            setError(String(e));
+        } finally {
+            setPending(false);
+        }
+    }
+    return (
+        <section>
+            <h2>Windows Update</h2>
+            <p>
+                Search your configured Windows update service for applicable
+                updates. Review and install in Windows Settings.
+            </p>
+            <header className="flex-wrap">
+                <button disabled={pending} onClick={check}>
+                    {pending ? "Searching…" : "Check Windows updates"}
+                </button>
+                {!demo && (
+                    <button onClick={() => open("Windows")}>
+                        Open Windows Update
+                    </button>
+                )}
+            </header>
+            {error && <p role="alert">{error}</p>}
+            {titles && (
+                <>
+                    <p role="status">
+                        {titles.length} applicable updates reported
+                    </p>
+                    <ul>
+                        {titles.map((title, i) => (
+                            <li key={i}>{title}</li>
+                        ))}
+                    </ul>
+                </>
+            )}
+        </section>
+    );
+}
+
 export function InventoryPanel({
     section,
     report,
@@ -37,7 +97,22 @@ export function InventoryPanel({
     }
     return (
         <>
+            {section === "Drivers" && <WindowsSearch demo={demo} open={open} />}
             <p>{notes[section]}</p>
+            {section === "Gaming" && !demo && (
+                <div className="toolbar">
+                    {rows.some((r) => r.source === "Steam") && (
+                        <button onClick={() => open("SteamDownloads")}>
+                            Open Steam downloads
+                        </button>
+                    )}
+                    {rows.some((r) => r.source === "Epic Games") && (
+                        <button onClick={() => open("EpicLauncher")}>
+                            Open Epic Games Launcher
+                        </button>
+                    )}
+                </div>
+            )}
             {report.warnings.map((w, i) => (
                 <p role="status" key={i}>
                     {w}
@@ -77,11 +152,9 @@ export function InventoryPanel({
                             </small>
                         </div>
                         <small>Update status unknown</small>
-                        {key && !demo && (
+                        {key && key !== "Windows" && !demo && (
                             <button onClick={() => open(key)}>
-                                {key === "Windows"
-                                    ? "Open Windows Update"
-                                    : key + " guide ↗"}
+                                {key + " guide ↗"}
                             </button>
                         )}
                     </article>

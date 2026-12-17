@@ -14,6 +14,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: ./tests/scan.ps1
+      - run: ./tests/windows-update.ps1
       - run: npm run desktop
       - run: npm run e2e
       - run: cargo test --release --locked --manifest-path src-tauri/Cargo.toml

@@ -43,7 +43,7 @@ export function destination(entry: Entry) {
 }
 
 export async function native<T>(
-    command: Scan | "destination",
+    command: Scan | "windows_updates" | "destination",
     args?: object,
 ): Promise<T> {
     const api = (window as any).__TAURI__?.core;

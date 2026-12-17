@@ -69,3 +69,51 @@ test("browser never falls back to demo", async ({ page }) => {
     );
     await expect(page.getByText("Update All (0)")).toBeDisabled();
 });
+test("Windows Update and launcher actions stay outside the installation queue", async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const calls: string[] = [];
+        Object.assign(window, {
+            calls,
+            __TAURI__: {
+                core: {
+                    invoke: async (command: string, args?: { key: string }) => {
+                        calls.push(command + (args?.key || ""));
+                        if (command === "scan") return [];
+                        if (command === "devices")
+                            return { rows: [], warnings: [] };
+                        if (command === "windows_updates")
+                            return ["Example patch"];
+                        if (command === "libraries")
+                            return {
+                                rows: ["Steam", "Epic Games"].map((source) => ({
+                                    source,
+                                    name: "Game",
+                                    version: "1",
+                                    id: "1",
+                                })),
+                                warnings: [],
+                            };
+                    },
+                },
+            },
+        });
+    });
+    await page.goto("/");
+    await page.getByText("Drivers", { exact: true }).click();
+    await page.getByText("Check Windows updates").click();
+    await expect(page.getByText("Example patch")).toBeVisible();
+    await page.getByText("Open Windows Update").click();
+    await page.getByText("Gaming", { exact: true }).click();
+    await page.getByText("Open Steam downloads").click();
+    await page.getByText("Open Epic Games Launcher").click();
+    const calls = await page.evaluate(() => (window as any).calls as string[]);
+    expect(calls.slice(-4)).toEqual([
+        "windows_updates",
+        "destinationWindows",
+        "destinationSteamDownloads",
+        "destinationEpicLauncher",
+    ]);
+    expect(calls).not.toContain("upgrade");
+});

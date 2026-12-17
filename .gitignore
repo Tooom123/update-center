@@ -14,3 +14,4 @@ AGENTS.md
 /src-tauri/icons/icon.ico
 test-results/
 playwright-report/
+/artifacts/

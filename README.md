@@ -1,50 +1,58 @@
 # Update Center
 
-Experimental Windows 11 x64 desktop update manager. Native code awaits Windows validation. Use the demo first.
+[![Windows build and tests](https://github.com/Tooom123/update-center/actions/workflows/windows.yml/badge.svg)](https://github.com/Tooom123/update-center/actions/workflows/windows.yml)
 
-## Windows PowerShell setup
+An open-source Windows 11 x64 desktop application for reviewing software updates, inspecting hardware and finding local game installations. This is an unsigned preview. Live installer behavior still needs validation.
 
-Prerequisites include Node 22, Rust stable MSVC, Visual Studio C++ Build Tools with Windows SDK, WebView2, App Installer with WinGet, and PowerShell 7 under Program Files. In PowerShell 7 check the module and source before scanning. Review any source terms directly.
+![Update Center overview in explicit demo mode](docs/demo.png)
+
+## Run on Windows
+
+1. Sign in to GitHub, open [Windows builds](https://github.com/Tooom123/update-center/actions/workflows/windows.yml), and choose a successful **main** run. Download **Update-Center-Windows-x64** under Artifacts. Artifacts expire after 30 days.
+2. Extract the ZIP. Run `Get-FileHash .\update-center.exe -Algorithm SHA256` in PowerShell and compare the result to the hash on the workflow summary. Use only a build you trust. Keep Windows security protections enabled.
+3. Launch `update-center.exe` as a standard user with WebView2 installed. Windows inventory and game discovery work independently of the WinGet module.
+4. For app updates, install Microsoft App Installer with WinGet and PowerShell 7 x64 at its standard location. In **PowerShell 7**, check the module and source.
 
 ```powershell
 Get-Module -ListAvailable Microsoft.WinGet.Client
-# If missing, review the publisher and install for your account
+# If missing, review the publisher and prompts before installing
 Install-Module Microsoft.WinGet.Client -Scope CurrentUser
+Get-WinGetSource
 winget list --source winget
-npm install
-npm test
-npx --yes @tauri-apps/cli@2 dev
-# After closing the app
-npx --yes @tauri-apps/cli@2 build --no-bundle
-cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-Expected executable after a successful build is src-tauri/target/release/update-center.exe. Packaging is disabled.
+Review any agreements directly. The scanner expects the [default winget source](https://learn.microsoft.com/en-us/windows/package-manager/winget/source) at https://cdn.winget.microsoft.com/cache. It does not reset sources or change policies. If discovery fails, verify the module loads in PowerShell 7 and check the App Installer execution alias. Use **Scan** to retry.
 
-## WSL or browser demo
+## Daily use
 
-Run `npm install`, `npm test`, `npm run build` and `npm run dev`. Open http://127.0.0.1:1420/?demo for simulated updates. Demo packages reset on reload. Windows scans require the desktop app.
+- **Overview, Updates and Installed** show WinGet records. A known installed version matching the first catalog version with an explicit negative update flag counts as up to date. Unmatched, ambiguous and uncertain records stay unknown. A catalog match cannot guarantee installer compatibility.
+- **Update All** includes eligible packages across filters. Review the list, deselect entries or exclude them persistently. Individual updates have the same confirmation step. Update Center runs exact package IDs and versions sequentially, with no agreement acceptance or restart flags. Installers may prompt. Download size, release notes and priority are unavailable.
+- **History** records per-item outcomes. Cancel remaining work between packages. A failure or reported reboot stops the queue, followed by a rescan. WinGet may omit restart information. A timed-out installer may keep running. Check Windows before retrying and keep Update Center open during installations.
+- **Gaming** reads Steam libraries with steamlocate and local Epic Games .item manifests under ProgramData. An entry can represent a tool, demo or stale record. Epic discovery examines up to 10,000 directory entries and 2 MiB per file. Use the launcher buttons to request Steam downloads or open Epic, then use its Library. Windows must have the corresponding protocol handler. Check the client for actual update status. No game is launched or patched by Update Center.
+- **Drivers** reads OS, GPU, CPU and BIOS information using CIM. Vendor links open support pages. **Check Windows updates** asks Windows Update Agent for applicable non-hidden updates through the configured service. This runs on request and can take up to two minutes. Review and install in Windows Settings. Driver branches, firmware and BIOS remain manual.
+- **Registry** reads both uninstall views in HKLM and HKCU. Only entries with matching hive, key hash, name and version are combined across views. Registry entries may overlap with WinGet and stay outside dashboard counts.
+- **Settings** controls appearance and restores excluded packages.
 
-## Scope and trust
+## Privacy and architecture
 
-React uses a TypeScript provider for combined inventory and update checks. Tauri runs a fixed PowerShell script returning structured records from Microsoft.WinGet.Client. Only the configured winget source is queried for automatic upgrades. Verify its origin before use. Catalog matches can be incomplete. Missing candidates and ambiguous IDs remain unknown. No positive current-version detection yet.
+The React and TypeScript frontend uses Tauri commands backed by Rust, fixed PowerShell scripts and allowlisted destinations. No arbitrary command or URL is accepted. Automatic installation is limited to the last eligible WinGet scan. The application adds no telemetry. Providers and installers can contact their own services. Local WebView storage keeps the latest WinGet snapshot, preferences and 200 recent results unencrypted. Device and game reports remain in memory. Demo storage is separate.
 
-Update All includes every eligible package across filters. Review versions, deselect items or exclude persistently. Rust checks the scanned ID and target and invokes winget upgrade with exact arguments. No shell input, automatic agreements, restart request or app-wide elevation. Unresolved agreements may fail. Installers may prompt or require a restart. Only exit 3010 is recognized as restart required. Size and release notes are unavailable.
+## Build and contribute
 
-Cancel stops pending work. A failure stops the queue. After a timeout an installer may continue separately. Check Windows before retrying. Keep the app open until rescan.
+Use Node 22, Rust stable MSVC, Visual Studio C++ Build Tools, the Windows SDK and WebView2. In Windows PowerShell from the repository root run
 
-WebView local storage holds the latest snapshot, preferences and recent results separately for demo and live mode. This avoids a database service for a small single-user snapshot. Data is unencrypted. No application telemetry. WinGet contacts its sources.
+```powershell
+npm ci
+npm run lint
+npm test
+npm run desktop
+cargo test --release --locked --manifest-path src-tauri/Cargo.toml
+```
 
-## Additional inventory
+The executable is written to `src-tauri/target/release/update-center.exe`. No installer is built. Use `npx tauri dev` for desktop development.
 
-See the [coverage survey](docs/coverage.md) for software categories, channels, decisions and references.
+In WSL run `npm ci`, `npm test`, `npm run build` and `npm run dev`. Open http://127.0.0.1:1420/?demo for simulation. Demo packages reset on reload. For browser tests run `npm run e2e` after building, with a Playwright Chromium browser available or CHROMIUM_PATH pointing to a compatible executable. Windows CI uses Edge.
 
-- Gaming reads Steam libraries through steamlocate and local Epic Games Launcher .item files under ProgramData. Build numbers and manifest versions are local evidence only. Entries can be stale or include tools. Epic scanning considers up to 10,000 directory entries and 2 MiB per file. Use the linked support guides and manage downloads inside each client.
-- Drivers lists Windows, CPU, GPU and BIOS information via CIM. Open Windows Update or the linked vendor page manually. No driver installation, Windows applicability query or firmware update is attempted.
-- Registry shows uninstall records from both HKLM and HKCU views. Matching key hashes, names and versions across views of the same hive share a row. WinGet correlation remains unresolved.
+Submit small changes with synthetic fixtures. Do not include machine inventory, personal paths or credentials. CI tests provider logic without performing updates. See the [coverage survey](docs/coverage.md) and [validation checklist](PROGRESS.md). Future work includes broader game discovery, opt-in scheduled scans and signed distribution.
 
-These three views refresh independently on scan, remain in memory and never enter Update All or dashboard counts. Native features require Windows testing. To test, compare the lists to both launchers, a secondary Steam library, Device Manager and installed apps. Try missing clients and absent WinGet. Verify that only the requested guide or Windows Settings opens. No installation is needed.
-
-## Contributing
-
-Submit small changes with synthetic fixtures and run the checks above. Never include machine inventory or run live installs in CI.
+[MIT license](LICENSE)

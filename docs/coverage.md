@@ -30,7 +30,7 @@ Separate the launcher version from each library entry. Installation evidence may
 
 ## Windows and hardware
 
-- [Windows Update Agent](https://learn.microsoft.com/windows/win32/api/wuapi/nf-wuapi-iupdatesearcher-search) is a future applicability source. [Windows Settings](https://learn.microsoft.com/windows/apps/develop/launch/launch-settings-app) is the initial destination. Respect managed update policies.
+- [Windows Update Agent](https://learn.microsoft.com/windows/win32/api/wuapi/nf-wuapi-iupdatesearcher-search) is used on demand for applicability. [Windows Settings](https://learn.microsoft.com/windows/apps/develop/launch/launch-settings-app) is the installation destination. Respect managed update policies.
 - [Video controllers](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-videocontroller) expose installed versions. Validate hybrid laptops, virtual adapters and multiple GPUs. Preserve [NVIDIA](https://www.nvidia.com/en-us/software/nvidia-app/) Game Ready versus Studio choice. Prefer OEM guidance for laptops, [AMD](https://www.amd.com/en/resources/support-articles/faqs/gpu-131.html) and [Intel](https://www.intel.com/content/www/us/en/support/detect.html) tools for compatible devices. Do not compare marketing versions with Windows driver strings.
 - Chipset, audio, Bluetooth, Ethernet, Wi-Fi, Thunderbolt and storage need hardware matching. Evaluate Dell Command Update, Lenovo Vantage, HP Support Assistant, MyASUS and Surface separately.
 - Peripherals and storage include Logitech G HUB, Options+, Corsair iCUE, Razer Synapse, SteelSeries GG, Samsung Magician and printer utilities. Firmware, BIOS, docks and SSDs stay manual. Never flash automatically.

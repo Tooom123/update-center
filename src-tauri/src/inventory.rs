@@ -93,24 +93,39 @@ pub async fn libraries() -> Result<Report, String> {
     tauri::async_runtime::spawn_blocking(games).await.map_err(|_| "Library scan interrupted".into())
 }
 
+fn read_windows<T: serde::de::DeserializeOwned>(script: &'static str, error: &str) -> Result<T, String> {
+    let root = std::env::var_os("SystemRoot").ok_or("Windows required")?;
+    let mut cmd = std::process::Command::new(
+        Path::new(&root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe")
+    );
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", script]);
+    let (code, data) = super::run(cmd, super::Operation::Scan)?;
+    if code != 0 { return Err(error.to_owned()); }
+    serde_json::from_slice(&data).map_err(|_| "Invalid Windows inventory".to_owned())
+}
+
 #[tauri::command]
 pub async fn devices() -> Result<Report, String> {
     tauri::async_runtime::spawn_blocking(|| {
-        let root = std::env::var_os("SystemRoot").ok_or("Windows required")?;
-        let mut cmd = std::process::Command::new(
-            Path::new(&root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe")
-        );
-        cmd.args(["-NoProfile", "-NonInteractive", "-Command", include_str!("device.ps1")]);
-        let (code, data) = super::run(cmd, 120)?;
-        if code != 0 { return Err("Windows inventory failed".to_owned()); }
-        serde_json::from_slice(&data).map_err(|_| "Invalid Windows inventory".to_owned())
+        read_windows(include_str!("device.ps1"), "Device inventory failed")
     }).await.map_err(|_| "Windows inventory interrupted")?
+}
+
+#[tauri::command]
+pub async fn windows_updates() -> Result<Vec<String>, String> {
+    static SEARCH: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    tauri::async_runtime::spawn_blocking(|| {
+        let _guard = SEARCH.try_lock().map_err(|_| "A Windows Update search is already running")?;
+        read_windows(include_str!("windows-update.ps1"), "Search incomplete. Check Windows Update in Settings.")
+    }).await.map_err(|_| "Windows Update search interrupted")?
 }
 
 #[tauri::command]
 pub fn destination(key: String) -> Result<(), String> {
     let url = match key.as_str() {
         "Windows" => "ms-settings:windowsupdate",
+        "SteamDownloads" => "steam://open/downloads",
+        "EpicLauncher" => "com.epicgames.launcher://store/",
         "NVIDIA" => "https://www.nvidia.com/en-us/software/nvidia-app/",
         "AMD" => "https://www.amd.com/en/resources/support-articles/faqs/gpu-131.html",
         "Intel" => "https://www.intel.com/content/www/us/en/support/detect.html",
