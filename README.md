@@ -27,7 +27,7 @@ Run `npm install`, `npm test`, `npm run build` and `npm run dev`. Open http://12
 
 ## Scope and trust
 
-React uses a TypeScript provider for combined inventory and update checks. Tauri runs a fixed PowerShell script returning structured records from Microsoft.WinGet.Client. Only the configured winget source is queried. Verify its origin before use. Catalog matches can be incomplete. Missing candidates and ambiguous IDs remain unknown. No positive current-version detection yet.
+React uses a TypeScript provider for combined inventory and update checks. Tauri runs a fixed PowerShell script returning structured records from Microsoft.WinGet.Client. Only the configured winget source is queried for automatic upgrades. Verify its origin before use. Catalog matches can be incomplete. Missing candidates and ambiguous IDs remain unknown. No positive current-version detection yet.
 
 Update All includes every eligible package across filters. Review versions, deselect items or exclude persistently. Rust checks the scanned ID and target and invokes winget upgrade with exact arguments. No shell input, automatic agreements, restart request or app-wide elevation. Unresolved agreements may fail. Installers may prompt or require a restart. Only exit 3010 is recognized as restart required. Size and release notes are unavailable.
 
@@ -35,6 +35,16 @@ Cancel stops pending work. A failure stops the queue. After a timeout an install
 
 WebView local storage holds the latest snapshot, preferences and recent results separately for demo and live mode. This avoids a database service for a small single-user snapshot. Data is unencrypted. No application telemetry. WinGet contacts its sources.
 
+## Additional inventory
+
+See the [coverage survey](docs/coverage.md) for software categories, channels, decisions and references.
+
+- Gaming reads Steam libraries through steamlocate and local Epic Games Launcher .item files under ProgramData. Build numbers and manifest versions are local evidence only. Entries can be stale or include tools. Epic scanning considers up to 10,000 directory entries and 2 MiB per file. Use the linked support guides and manage downloads inside each client.
+- Drivers lists Windows, CPU, GPU and BIOS information via CIM. Open Windows Update or the linked vendor page manually. No driver installation, Windows applicability query or firmware update is attempted.
+- Registry shows uninstall records from both HKLM and HKCU views. Matching key hashes, names and versions across views of the same hive share a row. WinGet correlation remains unresolved.
+
+These three views refresh independently on scan, remain in memory and never enter Update All or dashboard counts. Native features require Windows testing. To test, compare the lists to both launchers, a secondary Steam library, Device Manager and installed apps. Try missing clients and absent WinGet. Verify that only the requested guide or Windows Settings opens. No installation is needed.
+
 ## Contributing
 
-Submit small changes with synthetic fixtures and run the checks above. Never include machine inventory or run live installs in CI. Next steps include registry supplementation, Windows Update and GPU detection, then gaming library adapters and scheduling.
+Submit small changes with synthetic fixtures and run the checks above. Never include machine inventory or run live installs in CI.

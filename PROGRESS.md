@@ -31,3 +31,20 @@ Follow README on Windows. Verify module fields, source filtering, duplicate hand
 Owner confirmed the public main branch at b21a812 and a successful Windows workflow for that revision. Earlier recovery steps are obsolete. Added docs/coverage.md with source links and integration priorities. In the restricted workspace use the separate .history Git directory on branch catalog based on published main. Normal .git is read-only. GitHub API and SSH DNS failed here.
 
 Added independent native devices and libraries scans, read-only Steam/Epic discovery, Epic parser fixtures and fixed support destinations. Commands: git diff --cached --check. No local cargo or pwsh. Validate device.ps1 and cargo test on Windows. The first git push git@github.com:Tooom123/update-center.git HEAD:main failed at DNS resolution.
+
+## Inventory checkpoint
+
+Added Gaming, Drivers and Registry views. Additional sources are read-only and separate from WinGet. Steam and Epic actions open official guides only. Commands: npm test (9 passed), npm run build (passed), git diff --cached --check. Windows CI now includes a device schema smoke test. New native code and CI remain unverified. No installs attempted. Quota unavailable.
+
+Publication attempts failed with SSH DNS errors. The new commits are based on b21a812. Use inventory.bundle, not the original update-center.bundle. To resume from the shared checkout on main with the matching files, run the following in WSL. Stop on any difference. Verify origin before pushing.
+
+```bash
+git fetch ./inventory.bundle catalog &&
+git merge-base --is-ancestor HEAD FETCH_HEAD &&
+git add -- .github/workflows/windows.yml PROGRESS.md README.md docs/coverage.md src-tauri/Cargo.toml src-tauri/src/{device.ps1,inventory.rs,main.rs} src/{InventoryPanel.tsx,inventory.test.ts,inventory.ts,main.tsx} &&
+git diff --cached --quiet FETCH_HEAD &&
+git merge --ff-only FETCH_HEAD &&
+git push origin main
+```
+
+Next: check Windows workflow, validate against local installations per README, test official launcher handoffs before enabling them, and investigate reliable current-version evidence.

@@ -14,3 +14,12 @@ jobs:
       - run: npm test
       - run: npx --yes @tauri-apps/cli@2 build --no-bundle
       - run: cargo test --manifest-path src-tauri/Cargo.toml
+      - name: Validate read-only Windows inventory
+        shell: pwsh
+        run: |
+          $report = & ./src-tauri/src/device.ps1 | ConvertFrom-Json
+          if (!($report.rows | Where-Object source -eq Windows)) { throw 'Missing OS record' }
+          foreach ($row in $report.rows) {
+            if (!$row.name -or !$row.source -or !$row.id) { throw 'Invalid inventory entry' }
+            if ($row.PSObject.Properties.Name -contains 'target') { throw 'Unexpected upgrade target' }
+          }
