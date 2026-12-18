@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { destination, inventory, summarize } from "./inventory";
+import { inventory, summarize } from "./inventory";
 const row = { id: "123", name: "Éditeur", version: "1", source: "Steam" };
 test("keep different stores separate and remove repeated manifests", () => {
     const rows = [row, row, { ...row, source: "Epic Games" }];
@@ -16,14 +16,13 @@ test("merge duplicate registry views only within one hive and preserve provenanc
     expect(result[0].source).toContain("Registry64");
     expect(rows[0].source).toBe("CurrentUser/Registry32");
 });
-test("only recognized graphics devices receive vendor links", () => {
-    expect(destination({ ...row, name: "AMD Radeon", source: "GPU" })).toBe(
-        "AMD",
-    );
-    expect(
-        destination({ ...row, name: "NVIDIA", source: "BIOS" }),
-    ).toBeUndefined();
-    expect(destination({ ...row, source: "GPU" })).toBeUndefined();
+test("only game sources appear in the gaming view", () => {
+    const rows = [
+        row,
+        { ...row, source: "GPU" },
+        { ...row, source: "CurrentUser/Registry64" },
+    ];
+    expect(summarize({ rows, warnings: [] }, "Gaming")).toEqual([row]);
 });
 test("demo inventory is explicit and has no upgrade targets", async () => {
     const report = await inventory("libraries", true);

@@ -85,7 +85,7 @@ export function GameTransfer({
                     ? "Simulation only. No game files are changed."
                     : error
                       ? "Try scanning the library again."
-                      : "Choose Update in Steam if offered. Measurements follow Steam’s saved counters and may lag. Estimates cover this phase only."}
+                      : "Measurements follow Steam’s saved counters and may lag. Estimates cover this phase only."}
             </p>
             <button onClick={close}>
                 {demo ? "Close simulation" : "Stop tracking"}

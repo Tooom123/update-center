@@ -1,7 +1,7 @@
 {
     "mainBinaryName": "releve",
     "productName": "Relève",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "identifier": "org.updatecenter.desktop",
     "build": {
         "beforeDevCommand": "npm run native-assets && npm run dev",

@@ -1,6 +1,5 @@
 import type { Transfer } from "./transfer";
 export type Entry = {
-    actionable?: boolean;
     transfer?: Transfer | null;
     source: string;
     id: string;
@@ -35,23 +34,8 @@ export function summarize(report: Report, section: Section) {
     return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function destination(entry: Entry) {
-    if (entry.source === "Windows") return "Windows";
-    if (entry.source === "Steam" || entry.source === "Epic Games")
-        return entry.source;
-    if (entry.source !== "GPU") return;
-    if (/\bnvidia\b/i.test(entry.name)) return "NVIDIA";
-    if (/\b(amd|radeon)\b/i.test(entry.name)) return "AMD";
-    if (/\bintel\b/i.test(entry.name)) return "Intel";
-}
-
 export async function native<T>(
-    command:
-        | Scan
-        | "windows_updates"
-        | "destination"
-        | "game_action"
-        | "steam_status",
+    command: Scan | "windows_updates" | "steam_status",
     args?: object,
 ): Promise<T> {
     const api = (window as any).__TAURI__?.core;

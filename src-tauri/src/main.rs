@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod inventory;
+mod installed;
 mod policy;
 mod transfers;
 use std::{process::{Command, Stdio}, sync::Mutex, time::Duration, io::Read};
@@ -114,12 +115,12 @@ async fn upgrade(id:String,target:String,samples:Samples)->Result<String,String>
             .ok_or("Rescan required")?;
         items.remove(index);
         let mut cmd = winget()?;
-        cmd.args(["upgrade","--id",&id,"--exact","--version",&target,"--source","winget","--disable-interactivity"]);
+        cmd.args(policy::upgrade_args(&id,&target));
         policy::outcome(run(cmd, Operation::Upgrade(samples))?.0)
     }).await.map_err(|_|"Update interrupted")?
 }
 
 fn main(){
-    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade,inventory::game_action,inventory::steam_status,inventory::windows_updates,inventory::devices,inventory::libraries,inventory::destination])
+    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade,inventory::steam_status,inventory::windows_updates,inventory::devices,inventory::libraries])
         .run(tauri::generate_context!()).expect("Desktop startup failed");
 }

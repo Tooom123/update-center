@@ -14,6 +14,17 @@ pub fn eligible(id: &str, version: &str, target: &str, ambiguous: bool) -> bool 
         && version != target
 }
 
+pub fn upgrade_args<'a>(id:&'a str, target:&'a str) -> Vec<&'a str> {
+    let mut args = vec!["upgrade","--id",id,"--exact","--version",target,
+        "--source","winget","--silent","--disable-interactivity"];
+    // The catalog's Docker custom arguments can accept a license and change
+    // the backend. Use only the vendor's quiet install arguments instead.
+    if id.eq_ignore_ascii_case("Docker.DockerDesktop") {
+        args.extend(["--override","install --quiet"]);
+    }
+    args
+}
+
 pub fn outcome(code: u32) -> Result<String, String> {
     match code {
         0 => Ok("WinGet succeeded · restart status unknown".into()),
@@ -51,4 +62,15 @@ mod tests {
         assert!(outcome(0x8A15010A).unwrap_err().contains("before"));
         assert!(outcome(1).is_err());
     }
+}
+
+#[test]
+fn upgrades_request_silent_install_without_implicit_consent() {
+    for id in ["Git.Git","Docker.DockerDesktop","Other.App"] {
+        let args = upgrade_args(id,"2");
+        assert!(args.contains(&"--silent") && args.contains(&"--disable-interactivity"));
+        assert!(!args.iter().any(|s| s.contains("accept") || s.contains("reboot")));
+        assert_eq!(args.contains(&"--override"),id=="Docker.DockerDesktop");
+    }
+    assert!(upgrade_args("Docker.DockerDesktop","2").ends_with(&["--override","install --quiet"]));
 }

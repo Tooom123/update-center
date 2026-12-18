@@ -10,29 +10,16 @@ import {
 } from "lucide-react";
 import { GameTransfer } from "./GameTransfer";
 import { useState, useRef, useEffect } from "react";
-import {
-    destination,
-    Entry,
-    native,
-    Report,
-    Section,
-    summarize,
-} from "./inventory";
+import { Entry, native, Report, Section, summarize } from "./inventory";
 
 const notes = {
-    Gaming: "Choose Update in Steam to open the game and confirm there. Epic checks for updates in its launcher. Local records may include tools and demos.",
+    Gaming: "Only verified local installations appear here. Relève tracks Steam transfers without launching a client. Steam and Epic manage game patches separately.",
     Registry:
         "Uninstall records may overlap with WinGet. These entries are excluded from dashboard counts.",
     Drivers:
         "Installed hardware and OS versions. Check Windows Update or the manufacturer for newer versions.",
 };
-function WindowsSearch({
-    demo,
-    open,
-}: {
-    demo: boolean;
-    open: (key: string) => Promise<void>;
-}) {
+function WindowsSearch({ demo }: { demo: boolean }) {
     const [pending, setPending] = useState(false);
     const [titles, setTitles] = useState<string[]>();
     const [error, setError] = useState("");
@@ -72,11 +59,6 @@ function WindowsSearch({
                         {titles.length === 1 ? "update" : "updates"}
                     </small>
                 )}
-                {!demo && (
-                    <button onClick={() => open("Windows")}>
-                        Open Windows Update
-                    </button>
-                )}
             </header>
             {error && <p role="alert">{error}</p>}
             {titles && (
@@ -103,38 +85,11 @@ export function InventoryPanel({
 }) {
     const [query, search] = useState("");
     const [source, filter] = useState("");
-    const [error, setError] = useState("");
     const [tracked, track] = useState<Entry>();
-    const [notice, setNotice] = useState("");
-    const [sending, send] = useState(false);
     const panel = useRef<HTMLDivElement>(null);
     useEffect(() => {
-        if (tracked || notice || error)
-            panel.current?.scrollIntoView({ block: "nearest" });
-    }, [tracked, notice, error]);
-    async function request(game: Entry) {
-        setNotice("");
-        setError("");
-        if (demo) {
-            track(game);
-            return;
-        }
-        send(true);
-        try {
-            await native("game_action", { source: game.source, id: game.id });
-            if (game.source === "Steam") track(game);
-            else
-                setNotice(
-                    "Update check requested for " +
-                        game.name +
-                        ". Review the result in Epic Games Launcher. Open Library if the launcher does not respond.",
-                );
-        } catch (e) {
-            setError(String(e));
-        } finally {
-            send(false);
-        }
-    }
+        if (tracked) panel.current?.scrollIntoView({ block: "nearest" });
+    }, [tracked]);
     if (!report) return <p role="status">Reading inventory…</p>;
     const rows = summarize(report, section);
     const visible = rows.filter(
@@ -142,32 +97,9 @@ export function InventoryPanel({
             (!source || source === r.source) &&
             r.name.toLowerCase().includes(query.toLowerCase()),
     );
-    async function open(key: string) {
-        setError("");
-        try {
-            await native("destination", { key });
-        } catch (e) {
-            setError(String(e));
-        }
-    }
     return (
         <>
-            {section === "Drivers" && <WindowsSearch demo={demo} open={open} />}
-
-            {section === "Gaming" && !demo && (
-                <div className="toolbar">
-                    {rows.some((r) => r.source === "Steam") && (
-                        <button onClick={() => open("SteamDownloads")}>
-                            Open Steam downloads
-                        </button>
-                    )}
-                    {rows.some((r) => r.source === "Epic Games") && (
-                        <button onClick={() => open("EpicLauncher")}>
-                            Open Epic Games Launcher
-                        </button>
-                    )}
-                </div>
-            )}
+            {section === "Drivers" && <WindowsSearch demo={demo} />}
             <div ref={panel}>
                 {tracked && (
                     <GameTransfer
@@ -177,13 +109,11 @@ export function InventoryPanel({
                         close={() => track(undefined)}
                     />
                 )}
-                {notice && <p role="status">{notice}</p>}
                 {report.warnings.map((w, i) => (
                     <p role="status" key={i}>
                         {w}
                     </p>
                 ))}
-                {error && <p role="alert">{error}</p>}
             </div>
             <div className="toolbar inventory">
                 <h2>
@@ -219,7 +149,13 @@ export function InventoryPanel({
             {visible.map((row, index) => {
                 const tracking =
                     tracked?.id === row.id && row.source === "Steam";
-                const key = destination(row);
+                const phase = row.transfer?.phase;
+                const canTrack =
+                    row.source === "Steam" &&
+                    phase &&
+                    phase !== "Unknown" &&
+                    phase !== "Update required";
+
                 const Icon =
                     section === "Gaming"
                         ? Gamepad2
@@ -247,57 +183,20 @@ export function InventoryPanel({
                         <small>
                             {tracking
                                 ? "Tracking"
-                                : row.transfer?.phase &&
-                                    row.transfer.phase !== "Unknown"
-                                  ? row.transfer.phase
-                                  : "Status unknown"}
+                                : section !== "Gaming"
+                                  ? "Status unknown"
+                                  : canTrack
+                                    ? phase
+                                    : "Installed"}
                         </small>
-                        {section === "Gaming" && !(demo && tracking) && (
-                            <div className="game-tools">
-                                {demo &&
-                                    !tracking &&
-                                    row.source === "Steam" && (
-                                        <button
-                                            className="primary"
-                                            onClick={() => request(row)}
-                                        >
-                                            Simulate update
-                                        </button>
-                                    )}
-                                {!demo && row.actionable && (
-                                    <>
-                                        {row.source === "Steam" && (
-                                            <button
-                                                disabled={
-                                                    tracked?.id === row.id
-                                                }
-                                                onClick={() => {
-                                                    track(row);
-                                                    setNotice("");
-                                                }}
-                                            >
-                                                Track
-                                            </button>
-                                        )}
-                                        <button
-                                            className="primary"
-                                            disabled={sending}
-                                            onClick={() => request(row)}
-                                        >
-                                            {row.source === "Steam"
-                                                ? "Update in Steam ↗"
-                                                : "Check in Epic ↗"}
-                                        </button>
-                                    </>
-                                )}
-                            </div>
-                        )}
-                        {key &&
-                            key !== "Windows" &&
-                            !demo &&
-                            (section !== "Gaming" || !row.actionable) && (
-                                <button onClick={() => open(key)}>
-                                    {key + " guide ↗"}
+                        {!tracking &&
+                            section === "Gaming" &&
+                            row.source === "Steam" &&
+                            (canTrack || demo) && (
+                                <button onClick={() => track(row)}>
+                                    {demo
+                                        ? "Simulate update"
+                                        : "Track transfer"}
                                 </button>
                             )}
                     </article>

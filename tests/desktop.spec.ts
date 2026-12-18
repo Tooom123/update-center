@@ -73,7 +73,7 @@ test("browser never falls back to demo", async ({ page }) => {
     );
     await expect(page.getByText("Update All (0)")).toBeDisabled();
 });
-test("Windows Update and launcher actions stay outside the installation queue", async ({
+test("Windows Update and game inventory stay inside Relève", async ({
     page,
 }) => {
     await page.addInitScript(() => {
@@ -108,17 +108,15 @@ test("Windows Update and launcher actions stay outside the installation queue", 
     await page.getByText("Drivers", { exact: true }).click();
     await page.getByText("Check Windows updates").click();
     await expect(page.getByText("Example patch")).toBeVisible();
-    await page.getByText("Open Windows Update").click();
+    await expect(page.getByText("Open Windows Update")).toHaveCount(0);
     await page.getByText("Gaming", { exact: true }).click();
-    await page.getByText("Open Steam downloads").click();
-    await page.getByText("Open Epic Games Launcher").click();
+    await expect(page.locator("article")).toHaveCount(2);
+    await expect(page.locator("article button")).toHaveCount(0);
     const calls = await page.evaluate(() => (window as any).calls as string[]);
-    expect(calls.slice(-4)).toEqual([
-        "windows_updates",
-        "destinationWindows",
-        "destinationSteamDownloads",
-        "destinationEpicLauncher",
-    ]);
+    expect(calls).toContain("windows_updates");
+    expect(
+        calls.some((s) => s.startsWith("destination") || s === "game_action"),
+    ).toBe(false);
     expect(calls).not.toContain("upgrade");
 });
 test("compact desktop scrolls within the application list only", async ({
@@ -184,7 +182,7 @@ test("large catalogs wrap identifiers and keep the sidebar in view", async ({
         ratio: 1,
     });
 });
-test("missing WinGet offers Microsoft setup and a safe retry", async ({
+test("missing WinGet offers inline setup instructions and a safe retry", async ({
     page,
 }) => {
     await page.addInitScript(() => {
@@ -193,15 +191,11 @@ test("missing WinGet offers Microsoft setup and a safe retry", async ({
             __TAURI__: {
                 core: {
                     invoke: async (command: string, args?: { key: string }) => {
-                        if (
-                            command === "destination" &&
-                            args?.key === "AppInstaller"
-                        ) {
-                            ready = true;
-                            return;
-                        }
                         if (command === "scan") {
-                            if (!ready) throw "WINGET_ALIAS";
+                            if (!ready) {
+                                ready = true;
+                                throw "WINGET_ALIAS";
+                            }
                             return [
                                 {
                                     name: "Sample",
@@ -222,12 +216,12 @@ test("missing WinGet offers Microsoft setup and a safe retry", async ({
         "WinGet could not start",
     );
     await expect(page.getByText("Update All (0)")).toBeDisabled();
-    await page.getByText("Get App Installer").click();
+    await expect(page.getByRole("alert")).toContainText("Microsoft Store");
     await page.getByText("Retry scan").click();
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.getByText("Update All (1)")).toBeEnabled();
 });
-test("per-game actions pass inventory identity only and track the Steam manifest", async ({
+test("only active Steam transfers can be tracked without opening an external app", async ({
     page,
 }) => {
     await page.addInitScript(() => {
@@ -249,7 +243,14 @@ test("per-game actions pass inventory identity only and track the Steam manifest
                                         source,
                                         id: String(i + 1),
                                         version: "1",
-                                        actionable: true,
+                                        transfer:
+                                            i === 0
+                                                ? {
+                                                      phase: "Downloading",
+                                                      done: 100,
+                                                      total: 1024,
+                                                  }
+                                                : null,
                                     }),
                                 ),
                             };
@@ -271,21 +272,20 @@ test("per-game actions pass inventory identity only and track the Steam manifest
     });
     await page.goto("/");
     await page.getByText("Gaming", { exact: true }).click();
-    await page.getByRole("button", { name: /Update in Steam/ }).click();
+    await page.getByRole("button", { name: "Track transfer" }).click();
     await expect(page.getByRole("progressbar")).toHaveAttribute(
         "aria-valuenow",
         "50",
     );
     await page.getByText("Stop tracking").click();
     await expect(page.getByRole("progressbar")).toHaveCount(0);
-    await page.getByRole("button", { name: /Check in Epic/ }).click();
     await expect(
-        page.getByText(/Update check requested for Title 1/),
-    ).toBeVisible();
-    expect(await page.evaluate(() => (window as any).requests)).toEqual([
-        { source: "Steam", id: "1" },
-        { source: "Epic Games", id: "2" },
-    ]);
+        page
+            .locator("article")
+            .filter({ hasText: "Epic Games" })
+            .getByRole("button"),
+    ).toHaveCount(0);
+    expect(await page.evaluate(() => (window as any).requests)).toEqual([]);
 });
 test("real queue accepts numeric transfer events without treating a transfer as an install result", async ({
     page,

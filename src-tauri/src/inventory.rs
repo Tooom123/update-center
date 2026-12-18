@@ -1,11 +1,11 @@
 use serde::{Deserialize, Serialize};
-use std::{path::Path, collections::HashMap, sync::Mutex};
+use std::{path::Path, collections::HashSet, sync::Mutex};
 use steamlocate::{library::Library, app::{App, StateFlag, StateFlags}};
 
 #[derive(Default)]
 struct Games {
     libraries: Vec<Library>,
-    actions: HashMap<(String,String), String>,
+    tracked: HashSet<u32>,
 }
 
 static GAMES: Mutex<Option<Games>> = Mutex::new(None);
@@ -25,7 +25,7 @@ fn phase(state: Option<StateFlags>) -> &'static str {
         (Uninstalling,"Unknown"), (UpdatePaused,"Paused"), (UpdateStopping,"Stopping"),
         (Committing,"Applying"), (Staging,"Staging"), (Validating,"Verifying"),
         (Downloading,"Downloading"), (Preallocating,"Preparing"),
-        (UpdateRunning,"Updating"), (UpdateRequired,"Update required")
+        (UpdateRunning,"Updating")
     ] {
         if state.flags().any(|f| f==flag) { return label; }
     }
@@ -42,13 +42,20 @@ fn snapshot(app: &App) -> Snapshot {
     Snapshot {phase:phase.into(),done,total,build:app.build_id}
 }
 
-fn epic_uri(namespace:&str, catalog:&str, artifact:&str) -> Option<String> {
-    if ![namespace,catalog,artifact].iter().all(|v| super::policy::valid(v) && !v.contains('+')) {
-        return None;
-    }
-    Some(format!("com.epicgames.launcher://apps/{namespace}%3A{catalog}%3A{artifact}?action=updatecheck"))
+fn installed_state(id:u32, state:Option<StateFlags>) -> bool {
+    use StateFlag::*;
+    // Steamworks Common Redistributables is shared infrastructure.
+    !matches!(id, 0 | 228980) && state.is_some_and(|s|
+        s.flags().any(|f| f==FullyInstalled) &&
+        !s.flags().any(|f| matches!(f,Uninstalled|Uninstalling|FilesMissing|FilesCorrupt)))
 }
 
+fn steam_installed(library:&Library, app:&App) -> bool {
+    installed_state(app.app_id, app.state_flags)
+        && app.build_id.unwrap_or(0)>0
+        && !app.installed_depots.is_empty()
+        && super::installed::steam(library.path(),&app.install_dir)
+}
 
 #[derive(Default, Serialize, Deserialize)]
 pub struct Report {
@@ -63,21 +70,19 @@ struct Entry {
     name: String,
     version: String,
     #[serde(default)]
-    actionable: bool,
-    #[serde(default)]
     transfer: Option<Snapshot>,
-    #[serde(skip)]
-    uri: Option<String>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct EpicItem {
     app_name: String,
+    install_location: String,
+    launch_executable: String,
+    #[serde(default, rename="bIsApplication")]
+    application: Option<bool>,
     #[serde(default)]
-    catalog_namespace: String,
-    #[serde(default)]
-    catalog_item_id: String,
+    main_game_app_name: String,
     display_name: String,
     #[serde(default)]
     app_version_string: String,
@@ -90,11 +95,13 @@ fn epic_entry(bytes: &[u8]) -> Option<Entry> {
     if item.incomplete || item.app_name.trim().is_empty() || item.display_name.trim().is_empty() {
         return None;
     }
-    let uri = epic_uri(&item.catalog_namespace, &item.catalog_item_id, &item.app_name);
+    if item.application == Some(false)
+        || (!item.main_game_app_name.is_empty() && item.main_game_app_name != item.app_name)
+        || !super::installed::epic(Path::new(&item.install_location),Path::new(&item.launch_executable)) {
+        return None;
+    }
     Some(Entry {
-        actionable: uri.is_some(),
         transfer: None,
-        uri,
         source: "Epic Games".into(),
         id: item.app_name,
         name: item.display_name,
@@ -120,7 +127,7 @@ fn epic(report: &mut Report, folder: &Path) {
             None => skipped = true,
         }
     }
-    if skipped { report.warnings.push("Some Epic entries were incomplete or unreadable".into()); }
+    if skipped { report.warnings.push("Some Epic records could not be verified and were hidden".into()); }
 }
 
 fn games() -> Result<Report,String> {
@@ -129,6 +136,7 @@ fn games() -> Result<Report,String> {
     if let Some(dir) = std::env::var_os("ProgramData") {
         epic(&mut report, &Path::new(&dir).join(r"Epic\EpicGamesLauncher\Data\Manifests"));
     }
+    let mut duplicates = HashSet::new();
     match steamlocate::locate().and_then(|steam| steam.libraries()) {
         Err(_) => report.warnings.push("Steam libraries unavailable".into()),
         Ok(libraries) => {
@@ -137,11 +145,14 @@ fn games() -> Result<Report,String> {
                 let Ok(library) = library else { skipped = true; continue };
                 for app in library.apps() {
                     let Ok(app) = app else { skipped = true; continue };
+                    if !steam_installed(&library,&app) { continue; }
+                    if !games.tracked.insert(app.app_id) {
+                        duplicates.insert(app.app_id);
+                        continue;
+                    }
                     report.rows.push(Entry {
                         source: "Steam".into(),
-                        actionable: app.app_id != 0,
                         transfer: Some(snapshot(&app)),
-                        uri: Some(format!("steam://nav/games/details/{}",app.app_id)),
                         id: app.app_id.to_string(),
                         name: app.name.unwrap_or_else(|| format!("App {}", app.app_id)),
                         version: app.build_id.map(|id| format!("Build {id}")).unwrap_or_default(),
@@ -152,28 +163,14 @@ fn games() -> Result<Report,String> {
             if skipped { report.warnings.push("Some Steam entries were unreadable".into()); }
         }
     }
-    let mut seen = std::collections::HashSet::new();
-    for row in &mut report.rows {
-        let key = (row.source.clone(),row.id.clone());
-        if !seen.insert(key.clone()) {
-            games.actions.remove(&key);
-        } else if let Some(uri) = row.uri.take().filter(|_| row.actionable) {
-            games.actions.insert(key,uri);
-        }
-    }
-    for row in &mut report.rows {
-        row.actionable = games.actions.contains_key(&(row.source.clone(),row.id.clone()));
+    if !duplicates.is_empty() {
+        games.tracked.retain(|id| !duplicates.contains(id));
+        report.rows.retain(|entry| entry.source != "Steam" ||
+            entry.id.parse().is_ok_and(|id:u32| games.tracked.contains(&id)));
+        report.warnings.push("Duplicate Steam installations were hidden.".into());
     }
     *GAMES.lock().map_err(|_| "Library unavailable")? = Some(games);
     Ok(report)
-}
-
-#[tauri::command]
-pub fn game_action(source: String, id: String) -> Result<(),String> {
-    let uri = GAMES.lock().map_err(|_| "Library unavailable")?
-        .as_ref().and_then(|games| games.actions.get(&(source,id))).cloned()
-        .ok_or("Rescan to identify this installation")?;
-    open_uri(&uri)
 }
 
 #[tauri::command]
@@ -181,10 +178,10 @@ pub async fn steam_status(id: u32) -> Result<Snapshot,String> {
     tauri::async_runtime::spawn_blocking(move || {
         let guard = GAMES.lock().map_err(|_| "Library unavailable")?;
         let games = guard.as_ref().ok_or("Scan required")?;
-        if games.actions.contains_key(&("Steam".into(),id.to_string())) {
+        if games.tracked.contains(&id) {
             for library in &games.libraries {
                 if let Some(Ok(app)) = library.app(id) {
-                    if app.app_id == id { return Ok(snapshot(&app)); }
+                    if app.app_id == id && installed_state(id,app.state_flags) { return Ok(snapshot(&app)); }
                 }
             }
         }
@@ -222,50 +219,33 @@ pub async fn windows_updates() -> Result<Vec<String>, String> {
     }).await.map_err(|_| "Windows Update search interrupted")?
 }
 
-#[tauri::command]
-pub fn destination(key: String) -> Result<(), String> {
-    let url = match key.as_str() {
-        "AppInstaller" => "https://apps.microsoft.com/detail/9nblggh4nns1",
-        "WinGetHelp" => "https://learn.microsoft.com/en-us/windows/package-manager/winget/",
-        "Windows" => "ms-settings:windowsupdate",
-        "SteamDownloads" => "steam://open/downloads",
-        "EpicLauncher" => "com.epicgames.launcher://store/",
-        "NVIDIA" => "https://www.nvidia.com/en-us/software/nvidia-app/",
-        "AMD" => "https://www.amd.com/en/resources/support-articles/faqs/gpu-131.html",
-        "Intel" => "https://www.intel.com/content/www/us/en/support/detect.html",
-        "Steam" => "https://help.steampowered.com/en/faqs/view/71ab-698d-57eb-178c",
-        "Epic Games" => "https://www.epicgames.com/help/c-32735058/c-31292734/a12539006?lang=en-US",
-        _ => return Err("Unknown destination".into()),
-    };
-    open_uri(url)
-}
-
-fn open_uri(url: &str) -> Result<(),String> {
-    let root = std::env::var_os("SystemRoot").ok_or("Windows required")?;
-    std::process::Command::new(Path::new(&root).join("explorer.exe"))
-        .arg(url).spawn().map(|_| ()).map_err(|_| "Could not open destination".into())
-}
-
 #[test]
-fn epic_metadata_only() {
-    let data = br#"{"AppName":"id","DisplayName":"Sample","AppVersionString":"2","InstallLocation":"private"}"#;
-    let entry = epic_entry(data).unwrap();
-    assert_eq!(entry.version, "2");
-    assert!(!serde_json::to_string(&entry).unwrap().contains("private"));
-    assert!(epic_entry(b"{").is_none());
-    assert!(epic_entry(br#"{"AppName":"x","DisplayName":"Y","bIsIncompleteInstall":true}"#).is_none());
-}
-
-#[test]
-fn game_actions_are_limited_to_update_checks() {
-    assert_eq!(epic_uri("fn","a12","Game").unwrap(), "com.epicgames.launcher://apps/fn%3Aa12%3AGame?action=updatecheck");
-    for id in ["", "x/y","bad?action=launch","x%3Ay","../x"] {
-        assert!(epic_uri("fn","a12",id).is_none());
-    }
-    let bytes = br#"{"AppName":"Game","CatalogItemId":"a12","CatalogNamespace":"fn","DisplayName":"Test"}"#;
-    assert!(epic_entry(bytes).unwrap().actionable);
-    assert_eq!(phase(Some(StateFlags(4))), "Unknown");
-    assert_eq!(phase(Some(StateFlags(6))), "Update required");
+fn game_evidence() {
+    assert!(!installed_state(228980,Some(StateFlags(4))));
+    assert!(!installed_state(42,Some(StateFlags(2))));
+    assert!(!installed_state(42,Some(StateFlags(2048+4))));
+    assert!(!installed_state(42,None));
+    assert!(installed_state(42,Some(StateFlags(6))));
+    assert_eq!(phase(Some(StateFlags(6))), "Unknown");
     assert_eq!(phase(Some(StateFlags(1048578))), "Downloading");
     assert_eq!(phase(Some(StateFlags(1049090))), "Paused");
+}
+
+#[test]
+fn epic_requires_local_launch_file_and_never_returns_paths() {
+    use std::fs;
+    let root = std::env::temp_dir().join(format!("releve-epic-{}",std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let mut manifest=serde_json::json!({"AppName":"id","DisplayName":"Sample",
+        "InstallLocation":root,"LaunchExecutable":"game.exe","AppVersionString":"1"});
+    let parse = |m:&serde_json::Value| epic_entry(&serde_json::to_vec(m).unwrap());
+    assert!(parse(&manifest).is_none());
+    fs::write(root.join("game.exe"),b"fixture").unwrap();
+    let entry = parse(&manifest).unwrap();
+    let json = serde_json::to_string(&entry).unwrap();
+    assert!(!json.contains("releve-epic") && !json.contains("game.exe"));
+    manifest["bIsIncompleteInstall"]=true.into();
+    assert!(parse(&manifest).is_none());
+    assert!(epic_entry(b"{").is_none());
+    fs::remove_dir_all(root).unwrap();
 }

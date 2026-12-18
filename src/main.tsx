@@ -200,7 +200,7 @@ function App() {
                     phase:
                         p.source === "Demo"
                             ? "Simulating update"
-                            : "Running WinGet",
+                            : "Updating in the background",
                 });
                 setProgress(++count + " / " + selected.length + " · " + name);
             },
@@ -363,8 +363,10 @@ function App() {
                             </article>
                         ))}
                         <p>
-                            Installers may request permission. A failure or
-                            restart request stops the queue.
+                            Relève requests silent installation. Windows may ask
+                            for permission and some installers may show their
+                            own window. A failure or restart request stops the
+                            queue.
                         </p>
                         <header>
                             <button onClick={() => open([])}>Back</button>{" "}
