@@ -3331,10 +3331,11 @@ checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
 
 [[package]]
 name = "update-center"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "serde",
  "serde_json",
+ "sha2",
  "steamlocate",
  "tauri",
  "tauri-build",

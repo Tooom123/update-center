@@ -13,7 +13,7 @@ import { useState, useRef, useEffect } from "react";
 import { Entry, native, Report, Section, summarize } from "./inventory";
 
 const notes = {
-    Gaming: "Only verified local installations appear here. Relève tracks Steam transfers without launching a client. Steam and Epic manage game patches separately.",
+    Gaming: "Only verified local installations appear here. Tracking reads local Steam counters. Game updates are separate from Update All.",
     Registry:
         "Uninstall records may overlap with WinGet. These entries are excluded from dashboard counts.",
     Drivers:

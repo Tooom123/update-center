@@ -63,3 +63,9 @@ Two developer/reviewer cycles in Chromium at 800×540 and 1080×740, including d
 Passed npm run lint, npm test (16), npm run build, CHROMIUM_PATH=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (12). Check Windows CI for this commit and verify SHA256SUMS before publishing v0.1.4. Next validate live pending-to-download transitions, installer and sign-in on Windows. Views below the supported 800px minimum may clip with zoom. No live installs.
 
 Windows run 50331116164 passed for 7cd7587, including Rust, Edge, PowerShell and packaging. Published unsigned v0.1.4 with gh release create --prerelease after gh run download 50331116164 -n Releve-Windows-x64 -D /tmp/releve-014 and (cd /tmp/releve-014 && sha256sum -c SHA256SUMS). GitHub asset digest matched. Next review the Node 20 action deprecation warning and validate on a real gaming PC.
+
+## 0.1.5 WinGet progress and optional game actions
+
+Confirmed existing Windows installation and process at 0.1.4. Replaced redirected CLI progress with the bundled module's asynchronous Progress stream. Windows PowerShell 5.1 loaded the real cmdlet and ran tests/upgrade.ps1 with a temporary mock module via python3 /tmp/ps-test.py in WSL. No actual upgrade. Added a title bar, version in Settings, pinned Legendary adapter and optional signature-checked minimized Steam startup. Simplified GitHub description and topics. Quota unavailable.
+
+Passed npm run lint, npm test (16), npm run build, CHROMIUM_PATH=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (13), rustc --edition 2021 --test src-tauri/src/transfers.rs -o /tmp/transfer15 && /tmp/transfer15 (2), rustc --edition 2021 --test src-tauri/src/policy.rs -o /tmp/policy15 && /tmp/policy15 (3). Next verify Windows CI, publish checked asset, test live JDK progress and Legendary with owner approval. No real updates or client starts.

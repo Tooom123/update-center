@@ -1,3 +1,6 @@
+import { GameProviders } from "./GameProviders";
+import { WindowBar } from "./WindowBar";
+import { version } from "../src-tauri/tauri.conf.json";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -124,7 +127,8 @@ function App() {
     const generation = useRef(0),
         stop = useRef(false);
     const heading = useRef<HTMLHeadingElement>(null);
-    const busy = scanning || !!progress;
+    const [gameBusy, setGameBusy] = useState(false);
+    const busy = scanning || !!progress || gameBusy;
     function navigate(next: Page) {
         go(next);
         find("");
@@ -228,7 +232,11 @@ function App() {
             (done, total) =>
                 setMeter(
                     total === 0
-                        ? { phase: "WinGet operation", percentage: done }
+                        ? {
+                              phase: "Installing",
+                              percentage:
+                                  done > 0 && done <= 100 ? done : undefined,
+                          }
                         : { phase: "Transferring", done, total },
                 ),
         );
@@ -249,6 +257,7 @@ function App() {
     );
     return (
         <div data-theme={theme} className="flex desktop">
+            <WindowBar />
             <aside>
                 <Brand />
                 <nav aria-label="Main">
@@ -257,7 +266,9 @@ function App() {
                         return (
                             <button
                                 key={title}
-                                disabled={!!review.length || !!progress}
+                                disabled={
+                                    !!review.length || !!progress || gameBusy
+                                }
                                 aria-current={
                                     page === title ? "page" : undefined
                                 }
@@ -338,7 +349,7 @@ function App() {
                         <p>
                             {p.source === "Demo"
                                 ? "Simulated transfer. No software will be installed."
-                                : meter.percentage !== undefined
+                                : meter.phase === "Installing"
                                   ? "Progress for this step only. Waiting for the installer result."
                                   : meter.done === undefined
                                     ? "WinGet has not reported bytes. Vendor dialogs and permission requests may still appear."
@@ -470,6 +481,19 @@ function App() {
                         ) : (
                             <p>No exclusions.</p>
                         )}
+                        <details>
+                            <summary>Legendary setup</summary>
+                            <p>
+                                Use the official Legendary 0.21.1 Windows x64
+                                release. Place the original file at{" "}
+                                <code>
+                                    %LOCALAPPDATA%\Programs\Legendary\legendary_windows_x64.exe
+                                </code>
+                                . Sign in and manage installations through
+                                Legendary first. Relève verifies the file hash
+                                before use.
+                            </p>
+                        </details>
                         <h2>Privacy</h2>
                         <p>
                             Application snapshots, preferences and the latest
@@ -477,6 +501,9 @@ function App() {
                             configured update services. Installations require
                             confirmation.
                         </p>
+                        <small className="build-version">
+                            Relève · v{version}
+                        </small>
                     </section>
                 ) : page === "History" ? (
                     <>
@@ -520,6 +547,14 @@ function App() {
                         {extra === "Drivers" && (
                             <WindowsSearch search={windowsSearch} />
                         )}
+                        {extra === "Gaming" &&
+                            p.source !== "Demo" &&
+                            "__TAURI__" in window && (
+                                <GameProviders
+                                    lock={setGameBusy}
+                                    record={record}
+                                />
+                            )}
                         <InventoryPanel
                             key={extra + generation.current}
                             section={extra}

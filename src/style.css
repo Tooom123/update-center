@@ -812,3 +812,78 @@ aside b {
         padding: 7px 0;
     }
 }
+.desktop:has(.window-bar) {
+    position: relative;
+    padding-top: 32px;
+}
+.desktop:has(.window-bar) aside {
+    height: 100%;
+    padding-top: 4px;
+}
+.window-bar {
+    display: flex;
+    position: absolute;
+    inset: 0 0 auto;
+    height: 32px;
+    user-select: none;
+    z-index: 4;
+}
+.drag-area {
+    flex: 1;
+    background: linear-gradient(
+        to right,
+        #103636 var(--rail, 218px),
+        var(--paper) var(--rail, 218px)
+    );
+}
+.window-bar button {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    width: 46px;
+    min-height: 0;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    color: var(--ink);
+}
+.window-bar button:hover {
+    background: var(--line);
+}
+.window-bar button:last-child:hover {
+    background: #c42b1c;
+    color: white;
+}
+.build-version {
+    display: block;
+    text-align: right;
+    color: var(--muted);
+    margin-top: 24px;
+}
+@media (max-width: 960px) {
+    .window-bar {
+        --rail: 182px;
+    }
+}
+.game-providers {
+    margin: 14px 0;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+.game-providers summary,
+.preferences summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+.game-providers p,
+.preferences code {
+    overflow-wrap: anywhere;
+}
+.game-providers input {
+    margin: 0 0 10px;
+    padding: 8px;
+    max-width: 100%;
+}

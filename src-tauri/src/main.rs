@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod inventory;
+mod gaming;
 mod installed;
 mod policy;
 mod transfers;
@@ -25,11 +26,22 @@ fn windows_shell() -> Result<Command,String> {
         .join(r"System32\WindowsPowerShell\v1.0\powershell.exe")))
 }
 
+fn winget_module() -> Result<Command,String> {
+    let exe = std::env::current_exe().map_err(|_| "MODULE_MISSING")?;
+    let module = exe.parent().ok_or("MODULE_MISSING")?
+        .join("Microsoft.WinGet.Client").join("Microsoft.WinGet.Client.psd1");
+    if !module.is_file() { return Err("MODULE_MISSING".into()); }
+    let mut cmd = windows_shell()?;
+    cmd.env("RELEVE_WINGET_MANIFEST", module);
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command"]);
+    Ok(cmd)
+}
+
 fn run(mut cmd:Command, operation: Operation)->Result<(u32,Vec<u8>),String>{
     let (seconds, stdout, unavailable, timeout) = match &operation {
         Operation::Scan => (120, Stdio::piped(), "Windows PowerShell could not start. Check whether Windows PowerShell is disabled by your administrator.", "Scan timed out. Try again later."),
         Operation::CheckAlias => (15, Stdio::null(), "WINGET_ALIAS", "WinGet did not respond. Close any pending App Installer dialogs and try again."),
-        Operation::Upgrade(_) => (3600, Stdio::piped(), "WinGet unavailable. Check App Installer and its execution alias.", "Timed out. Check for an active installer before retrying."),
+        Operation::Upgrade(_) => (3600, Stdio::piped(), "Windows PowerShell could not start.", "Timed out. Check for an active installer before retrying."),
     };
     #[cfg(windows)]
     {
@@ -71,15 +83,8 @@ async fn scan()->Result<Vec<Item>,String>{
             return Err("WINGET_ALIAS".into());
         }
 
-        let exe = std::env::current_exe().map_err(|_| "MODULE_MISSING")?;
-        let module = exe.parent().ok_or("MODULE_MISSING")?
-            .join("Microsoft.WinGet.Client").join("Microsoft.WinGet.Client.psd1");
-        if !module.is_file() {
-            return Err("MODULE_MISSING".into());
-        }
-        let mut cmd = windows_shell()?;
-        cmd.env("RELEVE_WINGET_MANIFEST", module);
-        cmd.args(["-NoProfile", "-NonInteractive", "-Command", include_str!("scan.ps1")]);
+        let mut cmd = winget_module()?;
+        cmd.arg(include_str!("scan.ps1"));
         let (code, data) = run(cmd, Operation::Scan)?;
         match code {
             0 => (),
@@ -114,13 +119,14 @@ async fn upgrade(id:String,target:String,samples:Samples)->Result<String,String>
         let index=items.iter().position(|i|i.id==id && i.target==target && policy::valid(&target))
             .ok_or("Rescan required")?;
         items.remove(index);
-        let mut cmd = winget()?;
-        cmd.args(policy::upgrade_args(&id,&target));
+        let mut cmd = winget_module()?;
+        cmd.env("RELEVE_ID", id).env("RELEVE_TARGET", target);
+        cmd.arg(include_str!("upgrade.ps1"));
         policy::outcome(run(cmd, Operation::Upgrade(samples))?.0)
     }).await.map_err(|_|"Update interrupted")?
 }
 
 fn main(){
-    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade,inventory::steam_status,inventory::windows_updates,inventory::devices,inventory::libraries])
+    tauri::Builder::default().invoke_handler(tauri::generate_handler![scan,upgrade,gaming::legendary_games,gaming::legendary_update,gaming::steam_background,inventory::steam_status,inventory::windows_updates,inventory::devices,inventory::libraries])
         .run(tauri::generate_context!()).expect("Desktop startup failed");
 }

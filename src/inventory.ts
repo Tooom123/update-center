@@ -44,7 +44,13 @@ export function summarize(report: Report, section: Section) {
 }
 
 export async function native<T>(
-    command: Scan | "windows_updates" | "steam_status",
+    command:
+        | Scan
+        | "legendary_games"
+        | "legendary_update"
+        | "steam_background"
+        | "windows_updates"
+        | "steam_status",
     args?: object,
 ): Promise<T> {
     const api = (window as any).__TAURI__?.core;

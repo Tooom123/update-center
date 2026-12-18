@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
     await page.route("https://desktop.test/**", (route) => {
@@ -410,4 +411,70 @@ test("watching a pending game reads only the selected Steam manifest", async ({
         /.+/,
     );
     await page.getByText("Stop tracking").click();
+});
+
+test("desktop window actions, version and game provider consent", async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const calls: string[] = [];
+        Object.assign(window, {
+            calls,
+            __TAURI__: {
+                window: {
+                    getCurrentWindow: () => ({
+                        minimize: () => calls.push("minimize"),
+                        toggleMaximize: () => calls.push("maximize"),
+                        close: () => calls.push("close"),
+                    }),
+                },
+                core: {
+                    invoke: async (command: string, args?: any) => {
+                        calls.push(command + (args?.id ?? ""));
+                        if (command === "scan") return [];
+                        if (command === "legendary_games")
+                            return [
+                                { id: "test42", name: "Example", version: "1" },
+                            ];
+                        if (command === "legendary_update")
+                            return "Installed version 2";
+                        if (command === "steam_background")
+                            return "Steam startup requested";
+                        return { rows: [], warnings: [] };
+                    },
+                },
+            },
+        });
+    });
+    await page.setViewportSize({ width: 800, height: 540 });
+    await page.goto("/");
+    for (const name of ["Minimize", "Maximize or restore", "Close window"])
+        await page.getByRole("button", { name }).click();
+    await page.getByText("Settings", { exact: true }).click();
+    await expect(page.locator(".build-version")).toContainText(
+        "v" +
+            JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"))
+                .version,
+    );
+    await page.getByText("Gaming", { exact: true }).click();
+    await page.getByText("Game updates", { exact: true }).click();
+    await page.getByText("Start Steam minimized").click();
+    await expect(page.getByText("Steam startup requested")).toBeVisible();
+    await page.getByText("Load Legendary games").click();
+    await page.getByText("Check and update").click();
+    await page.getByText("Cancel", { exact: true }).click();
+    expect(await page.evaluate(() => (window as any).calls)).not.toContain(
+        "legendary_updatetest42",
+    );
+    await page.getByText("Check and update").click();
+    await page.getByText("Confirm game update").click();
+    await expect(page.getByText("Installed version 2")).toBeVisible();
+    expect(await page.evaluate(() => (window as any).calls)).toEqual(
+        expect.arrayContaining([
+            "minimize",
+            "maximize",
+            "close",
+            "legendary_updatetest42",
+        ]),
+    );
 });
