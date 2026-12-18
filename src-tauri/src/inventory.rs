@@ -235,7 +235,7 @@ fn game_evidence() {
 #[test]
 fn epic_requires_local_launch_file_and_never_returns_paths() {
     use std::fs;
-    let root = std::env::temp_dir().join(format!("releve-epic-{}",std::process::id()));
+    let root = std::env::temp_dir().join(format!("pulse-epic-{}",std::process::id()));
     fs::create_dir(&root).unwrap();
     let mut manifest=serde_json::json!({"AppName":"id","DisplayName":"Sample",
         "InstallLocation":root,"LaunchExecutable":"game.exe","AppVersionString":"1"});
@@ -244,7 +244,7 @@ fn epic_requires_local_launch_file_and_never_returns_paths() {
     fs::write(root.join("game.exe"),b"fixture").unwrap();
     let entry = parse(&manifest).unwrap();
     let json = serde_json::to_string(&entry).unwrap();
-    assert!(!json.contains("releve-epic") && !json.contains("game.exe"));
+    assert!(!json.contains("pulse-epic") && !json.contains("game.exe"));
     manifest["bIsIncompleteInstall"]=true.into();
     assert!(parse(&manifest).is_none());
     assert!(epic_entry(b"{").is_none());

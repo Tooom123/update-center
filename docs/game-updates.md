@@ -1,6 +1,6 @@
 # Game updates without opening a store window
 
-Relève reads verified local installations and offers optional provider actions under Gaming. It never requests a game password, imports a session, writes launcher manifests or starts a game. A game appearing in Gaming gives no guarantee that a patch is available.
+Pulse reads verified local installations and offers optional provider actions under Gaming. It never requests a game password, imports a session, writes launcher manifests or starts a game. A game appearing in Gaming gives no guarantee that a patch is available.
 
 ## Steam
 

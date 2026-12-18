@@ -25,7 +25,7 @@ export function GameProviders({
         const update = action === "legendary_update" && selected;
         show(
             update
-                ? "Checking and updating " + update.name + "… Keep Relève open."
+                ? "Checking and updating " + update.name + "… Keep Pulse open."
                 : "Checking provider…",
         );
         try {

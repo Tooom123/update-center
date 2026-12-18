@@ -3,20 +3,20 @@
 $ErrorActionPreference = 'Stop'
 $worker = [PowerShell]::Create()
 try {
-    $null = $worker.AddCommand('Import-Module').AddParameter('Name', $env:RELEVE_WINGET_MANIFEST).AddParameter('ErrorAction', 'Stop').Invoke()
+    $null = $worker.AddCommand('Import-Module').AddParameter('Name', $env:PULSE_WINGET_MANIFEST).AddParameter('ErrorAction', 'Stop').Invoke()
     if ($worker.HadErrors) { exit 21 }
     $worker.Commands.Clear()
     $null = $worker.AddCommand('Update-WinGetPackage')
     $parameters = @{
-        Id = $env:RELEVE_ID
-        Version = $env:RELEVE_TARGET
+        Id = $env:PULSE_ID
+        Version = $env:PULSE_TARGET
         Source = 'winget'
         MatchOption = 'Equals'
         Mode = 'Silent'
         ErrorAction = 'Stop'
     }
     # Keep the existing safety exception for catalog flags that accept terms.
-    if ($env:RELEVE_ID -eq 'Docker.DockerDesktop') { $parameters.Override = 'install --quiet' }
+    if ($env:PULSE_ID -eq 'Docker.DockerDesktop') { $parameters.Override = 'install --quiet' }
     $null = $worker.AddParameters($parameters)
     $pending = $worker.BeginInvoke()
     $stream = $worker.Streams.Progress
@@ -40,7 +40,7 @@ try {
         if ($latest) { [Console]::WriteLine($latest); [Console]::Out.Flush() }
     } until ($finished)
     $results = @($worker.EndInvoke($pending))
-    if ($worker.HadErrors -or $results.Count -ne 1 -or $results[0].Id -cne $env:RELEVE_ID) { exit 23 }
+    if ($worker.HadErrors -or $results.Count -ne 1 -or $results[0].Id -cne $env:PULSE_ID) { exit 23 }
     $result = $results[0]
     if ($result.Status -ne 'Ok') {
         if ($result.RebootRequired) { exit 24 }

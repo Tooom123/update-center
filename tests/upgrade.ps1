@@ -12,9 +12,9 @@ function Update-WinGetPackage {
     [pscustomobject]@{Id=$Id;Status='Ok';RebootRequired=$true}
 }
 '@ | Set-Content -LiteralPath $module
-    $env:RELEVE_WINGET_MANIFEST = $module
-    $env:RELEVE_ID = 'Example.JDK'
-    $env:RELEVE_TARGET = '21.1'
+    $env:PULSE_WINGET_MANIFEST = $module
+    $env:PULSE_ID = 'Example.JDK'
+    $env:PULSE_TARGET = '21.1'
     $lines = @(powershell.exe -NoProfile -NonInteractive -Command (Get-Content -Raw "$PSScriptRoot/../src-tauri/src/upgrade.ps1"))
     if ($LASTEXITCODE -ne 3010 -or $lines -notcontains 'bytes 13107200 26214400' -or $lines -notcontains 'install 34') {
         throw "Unexpected progress or status $LASTEXITCODE $lines"

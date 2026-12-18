@@ -74,7 +74,7 @@ test("browser never falls back to demo", async ({ page }) => {
     );
     await expect(page.getByText("Update All (0)")).toBeDisabled();
 });
-test("Windows Update and game inventory stay inside Relève", async ({
+test("Windows Update and game inventory stay inside Pulse", async ({
     page,
 }) => {
     await page.addInitScript(() => {
@@ -477,4 +477,34 @@ test("desktop window actions, version and game provider consent", async ({
             "legendary_updatetest42",
         ]),
     );
+});
+
+test("Pulse limits review to filtered updates and supports keyboard navigation", async ({
+    page,
+}) => {
+    await page.goto("/?demo");
+    await expect(page).toHaveTitle("Pulse");
+    await expect(page.locator(".brand")).toHaveText("Pulse");
+    await page.getByText("Update All (2)").click();
+    await page.getByText("Deselect all").click();
+    await expect(page.getByText("Confirm installation (0)")).toBeDisabled();
+    await page.getByText("Select all", { exact: true }).click();
+    await expect(page.getByText("Confirm installation (2)")).toBeEnabled();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Control+f");
+    await expect(page.getByLabel("Search applications")).toBeFocused();
+    await page.keyboard.type("Orbit");
+    await page.getByText("Update visible (1)").click();
+    await expect(page.locator(".review article")).toHaveCount(1);
+    await expect(page.locator(".review")).not.toContainText("Canvas");
+    await page.getByText("Confirm installation (1)").click();
+    await expect(page.locator(".event")).toContainText("Demo.Orbit");
+    await page.keyboard.press("Control+f");
+    await expect(page.getByLabel("Search history")).toBeFocused();
+    await page.keyboard.type("canvas");
+    await expect(page.getByText("No matching results.")).toBeVisible();
+    await page.getByLabel("Search history").fill("orbit");
+    await expect(page.locator(".event")).toContainText("Demo.Orbit");
+    await page.getByText("Overview", { exact: true }).click();
+    await expect(page.getByText("Update All (1)")).toBeEnabled();
 });

@@ -2209,6 +2209,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pulse"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "steamlocate",
+ "tauri",
+ "tauri-build",
+ "wait-timeout",
+]
+
+[[package]]
 name = "quick-xml"
 version = "0.42.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3328,19 +3341,6 @@ name = "unicode-segmentation"
 version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
-
-[[package]]
-name = "update-center"
-version = "0.1.5"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
- "steamlocate",
- "tauri",
- "tauri-build",
- "wait-timeout",
-]
 
 [[package]]
 name = "url"

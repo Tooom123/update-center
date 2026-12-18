@@ -32,7 +32,7 @@ fn winget_module() -> Result<Command,String> {
         .join("Microsoft.WinGet.Client").join("Microsoft.WinGet.Client.psd1");
     if !module.is_file() { return Err("MODULE_MISSING".into()); }
     let mut cmd = windows_shell()?;
-    cmd.env("RELEVE_WINGET_MANIFEST", module);
+    cmd.env("PULSE_WINGET_MANIFEST", module);
     cmd.args(["-NoProfile", "-NonInteractive", "-Command"]);
     Ok(cmd)
 }
@@ -120,7 +120,7 @@ async fn upgrade(id:String,target:String,samples:Samples)->Result<String,String>
             .ok_or("Rescan required")?;
         items.remove(index);
         let mut cmd = winget_module()?;
-        cmd.env("RELEVE_ID", id).env("RELEVE_TARGET", target);
+        cmd.env("PULSE_ID", id).env("PULSE_TARGET", target);
         cmd.arg(include_str!("upgrade.ps1"));
         policy::outcome(run(cmd, Operation::Upgrade(samples))?.0)
     }).await.map_err(|_|"Update interrupted")?

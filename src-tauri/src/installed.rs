@@ -83,7 +83,7 @@ mod tests {
 
     #[test]
     fn stale_empty_support_only_and_removed_games_are_not_installed() {
-        let library = std::env::temp_dir().join(format!("releve-fixture-{}", std::process::id()));
+        let library = std::env::temp_dir().join(format!("pulse-fixture-{}", std::process::id()));
         fs::create_dir(&library).unwrap();
         let dir = library.join("steamapps/common/Test");
         assert!(!steam(&library,"Test"));

@@ -1,7 +1,6 @@
 {
-    "mainBinaryName": "releve",
-    "productName": "Relève",
-    "version": "0.1.5",
+    "productName": "Pulse",
+    "version": "0.2.0",
     "identifier": "org.updatecenter.desktop",
     "build": {
         "beforeDevCommand": "npm run native-assets && npm run dev",
@@ -13,7 +12,7 @@
         "withGlobalTauri": true,
         "windows": [
             {
-                "title": "Relève",
+                "title": "Pulse",
                 "decorations": false,
                 "width": 1080,
                 "height": 740,

@@ -1,6 +1,6 @@
 # Exercise the exact embedded script with local doubles. No source or installer access.
 $ErrorActionPreference = 'Stop'
-$env:RELEVE_WINGET_MANIFEST = 'fixture/Microsoft.WinGet.Client.psd1'
+$env:PULSE_WINGET_MANIFEST = 'fixture/Microsoft.WinGet.Client.psd1'
 function Import-Module($Name) {
     if ($Name -ne 'fixture/Microsoft.WinGet.Client.psd1') { throw 'Unexpected module' }
 }

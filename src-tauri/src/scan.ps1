@@ -3,7 +3,7 @@ $ProgressPreference = 'SilentlyContinue'
 $WarningPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 try {
-    Import-Module -Name $env:RELEVE_WINGET_MANIFEST -ErrorAction Stop
+    Import-Module -Name $env:PULSE_WINGET_MANIFEST -ErrorAction Stop
 } catch {
     exit 21
 }

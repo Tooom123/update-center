@@ -71,3 +71,9 @@ Confirmed existing Windows installation and process at 0.1.4. Replaced redirecte
 Passed npm run lint, npm test (16), npm run build, CHROMIUM_PATH=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (13), rustc --edition 2021 --test src-tauri/src/transfers.rs -o /tmp/transfer15 && /tmp/transfer15 (2), rustc --edition 2021 --test src-tauri/src/policy.rs -o /tmp/policy15 && /tmp/policy15 (3). Next verify Windows CI, publish checked asset, test live JDK progress and Legendary with owner approval. No real updates or client starts.
 
 Windows CI 50335803715 passed for 55c9f9f (10 Rust tests, 13 Edge tests, PowerShell fixtures, app packaging). Published unsigned v0.1.5 via gh release create --prerelease. Ran gh run download 50335803715 -n Releve-Windows-x64 -D /tmp/releve-015 and (cd /tmp/releve-015 && sha256sum -c SHA256SUMS). GitHub asset digest matched. Windows host remains on 0.1.4. No owner-approved live game or JDK upgrade performed.
+
+## Pulse 0.2.0
+
+Renamed UI, icon, binaries, per-user setup, docs, screenshots, package metadata, internal environment variables and GitHub description. Preserved the original bundle ID, storage keys and repository URL. The new installer replaces the previous default sign-in command only when the exact old path matches. Windows may show both versions until the previous app is uninstalled. Keep shared app data. Added filtered update queues, bulk review, history search, Ctrl+F and Escape. Quota unavailable.
+
+Ran npm run icons, npm run build, npm run lint, npm test (16 passed), CHROMIUM_PATH=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (14 passed). Refreshed four screenshots in explicit demo mode with simulated desktop controls. Next verify native Windows packaging and publish checked assets. Live migration and installation remain untested. No installed software changed.

@@ -1,5 +1,8 @@
 name: Windows
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -22,10 +25,12 @@ jobs:
         run: |
           $setup = @(Get-ChildItem src-tauri/target/release/bundle/nsis/*-setup.exe)
           if ($setup.Count -ne 1) { throw 'Expected one NSIS setup' }
-          $dir = Join-Path $env:RUNNER_TEMP 'releve-setup'
+          $dir = Join-Path $env:RUNNER_TEMP 'pulse-setup'
           7z x $setup[0].FullName "-o$dir" -y | Out-Null
           if ($LASTEXITCODE -ne 0) { throw 'Installer extraction failed' }
-          if (!(Test-Path "$dir/releve.exe")) { throw 'Missing application binary' }
+          if (!(Test-Path "$dir/pulse.exe")) { throw 'Missing application binary' }
+          $info = (Get-Item "$dir/pulse.exe").VersionInfo
+          if ($info.ProductName -ne 'Pulse') { throw 'Incorrect application branding' }
           $module = "$dir/Microsoft.WinGet.Client/Microsoft.WinGet.Client.psd1"
           Import-Module -Name $module -ErrorAction Stop
           Get-Command Get-WinGetPackage,Get-WinGetSource -Module Microsoft.WinGet.Client -ErrorAction Stop | Out-Null
@@ -45,14 +50,14 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path download
-          Copy-Item src-tauri/target/release/bundle/nsis/*-setup.exe download/Releve-Setup.exe
+          Copy-Item src-tauri/target/release/bundle/nsis/*-setup.exe download/Pulse-Setup.exe
           Copy-Item LICENSE,README.md download/
-          $hash = (Get-FileHash download/Releve-Setup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  Releve-Setup.exe" | Set-Content download/SHA256SUMS -Encoding ascii
-          "SHA-256 of Releve-Setup.exe: $hash" >> $env:GITHUB_STEP_SUMMARY
+          $hash = (Get-FileHash download/Pulse-Setup.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  Pulse-Setup.exe" | Set-Content download/SHA256SUMS -Encoding ascii
+          "SHA-256 of Pulse-Setup.exe: $hash" >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with:
-          name: Releve-Windows-x64
+          name: Pulse-Windows-x64
           path: download/
           if-no-files-found: error
           retention-days: 30

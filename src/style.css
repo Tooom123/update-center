@@ -121,7 +121,7 @@ aside footer small {
     color: #a6bfbc;
     font-size: 12px;
 }
-.folds {
+.waveform {
     position: absolute;
     left: 0;
     bottom: 75px;
@@ -132,7 +132,7 @@ aside footer small {
     pointer-events: none;
 }
 @media (max-height: 730px) {
-    .folds {
+    .waveform {
         display: none;
     }
 }
@@ -886,4 +886,17 @@ aside b {
     margin: 0 0 10px;
     padding: 8px;
     max-width: 100%;
+}
+
+.review-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.review-heading button {
+    color: var(--teal);
+}
+.history-toolbar {
+    margin: 18px 0;
 }

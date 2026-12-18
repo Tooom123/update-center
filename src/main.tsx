@@ -34,7 +34,7 @@ import {
     queue,
     status,
 } from "./provider";
-import { Brand, Folds, Identity, UpdateMessage } from "./Brand";
+import { Brand, Waveform, Identity, UpdateMessage } from "./Brand";
 import { PackageActions } from "./PackageActions";
 import { ScanHelp } from "./ScanHelp";
 import { TransferPanel } from "./TransferPanel";
@@ -185,7 +185,7 @@ function App() {
         current,
         rows.length - updates.length - current,
     ];
-    const eligible = updates.filter((r) => !excluded.includes(r.id));
+    const exclusions = new Set(excluded);
     const list =
         page === "Updates"
             ? updates
@@ -197,9 +197,38 @@ function App() {
         (r) =>
             (!filter ||
                 statuses[filter] === status(r) ||
-                (filter === 4 && excluded.includes(r.id))) &&
+                (filter === 4 && exclusions.has(r.id))) &&
             (!query || (r.name + " " + r.id).toLowerCase().includes(query)),
     );
+    const filtered = !!query || !!filter;
+    const eligible = visible.filter((r) => r.target && !exclusions.has(r.id));
+    const events =
+        page === "History" && query
+            ? history.filter((h) => h.toLowerCase().includes(query))
+            : history;
+
+    useEffect(() => {
+        function shortcut(e: KeyboardEvent) {
+            if (e.defaultPrevented || e.altKey || e.shiftKey) return;
+            if (e.ctrlKey && e.key.toLowerCase() === "f") {
+                const input = document.querySelector<HTMLInputElement>(
+                    "main .toolbar input[type=search]",
+                );
+                if (input) {
+                    e.preventDefault();
+                    input.focus();
+                    input.select();
+                }
+            }
+            if (e.key === "Escape" && review.length) {
+                e.preventDefault();
+                open([]);
+            }
+        }
+        window.addEventListener("keydown", shortcut);
+        return () => window.removeEventListener("keydown", shortcut);
+    }, [review.length]);
+
     function open(items: Item[]) {
         preview(items);
         choose(items);
@@ -217,7 +246,7 @@ function App() {
         let count = 0;
         await queue(
             p,
-            selected,
+            review.filter((item) => selected.includes(item)),
             () => stop.current,
             (name) => {
                 setMeter({
@@ -252,7 +281,7 @@ function App() {
             onClick={() => open(eligible)}
         >
             <Download size={16} />
-            Update All ({eligible.length})
+            {filtered ? "Update visible" : "Update All"} ({eligible.length})
         </button>
     );
     return (
@@ -283,7 +312,7 @@ function App() {
                         );
                     })}
                 </nav>
-                <Folds />
+                <Waveform />
                 <footer>
                     <Monitor size={18} />
                     <div>
@@ -373,12 +402,29 @@ function App() {
                 )}
                 {review.length ? (
                     <section className="review">
-                        <h2>
-                            {selected.length} of {review.length} selected
-                        </h2>
+                        <div className="review-heading">
+                            <h2 aria-live="polite">
+                                {selected.length} of {review.length} selected
+                            </h2>
+                            {review.length > 1 && (
+                                <button
+                                    onClick={() =>
+                                        choose(
+                                            selected.length === review.length
+                                                ? []
+                                                : review,
+                                        )
+                                    }
+                                >
+                                    {selected.length === review.length
+                                        ? "Deselect all"
+                                        : "Select all"}
+                                </button>
+                            )}
+                        </div>
                         <p>
-                            Update All includes eligible applications across
-                            filters. Download size unknown.
+                            Only selected applications will be updated. Download
+                            size unknown.
                         </p>
                         {review.map((r) => (
                             <article key={r.id}>
@@ -408,7 +454,7 @@ function App() {
                             </article>
                         ))}
                         <p>
-                            Relève requests silent installation. Windows may ask
+                            Pulse requests silent installation. Windows may ask
                             for permission and some installers may show their
                             own window. A failure or restart request stops the
                             queue.
@@ -490,8 +536,16 @@ function App() {
                                     %LOCALAPPDATA%\Programs\Legendary\legendary_windows_x64.exe
                                 </code>
                                 . Sign in and manage installations through
-                                Legendary first. Relève verifies the file hash
+                                Legendary first. Pulse verifies the file hash
                                 before use.
+                            </p>
+                        </details>
+                        <details>
+                            <summary>Keyboard shortcuts</summary>
+                            <p>
+                                Ctrl + F focuses search in the current list.
+                                Escape exits the update review without
+                                installing.
                             </p>
                         </details>
                         <h2>Privacy</h2>
@@ -502,13 +556,30 @@ function App() {
                             confirmation.
                         </p>
                         <small className="build-version">
-                            Relève · v{version}
+                            Pulse · v{version}
                         </small>
                     </section>
                 ) : page === "History" ? (
                     <>
-                        {history.length ? (
-                            history.map((h, i) => {
+                        {!!history.length && !progress && (
+                            <div className="toolbar history-toolbar">
+                                <h2>
+                                    Results <small>{events.length}</small>
+                                </h2>
+                                <label className="search">
+                                    <Search size={16} />
+                                    <input
+                                        aria-label="Search history"
+                                        placeholder="Search history"
+                                        type="search"
+                                        value={search}
+                                        onChange={(e) => find(e.target.value)}
+                                    />
+                                </label>
+                            </div>
+                        )}
+                        {events.length ? (
+                            events.map((h, i) => {
                                 const [time, ...details] = h.split(" · ");
                                 return (
                                     <article className="event" key={i}>
@@ -531,7 +602,9 @@ function App() {
                                     </article>
                                 );
                             })
-                        ) : (
+                        ) : history.length ? (
+                            <p role="status">No matching results.</p>
+                        ) : progress ? null : (
                             <section className="empty">
                                 <History size={32} />
                                 <h2>No updates recorded</h2>
@@ -629,7 +702,7 @@ function App() {
                                             search={windowsSearch}
                                         />
                                     </details>
-                                    <label title="Sort by the date Relève first detected a pending update">
+                                    <label title="Sort by the date Pulse first detected a pending update">
                                         <input
                                             type="checkbox"
                                             aria-describedby="pending-help"
@@ -643,7 +716,7 @@ function App() {
                                             className="sr-only"
                                             id="pending-help"
                                         >
-                                            Sort by the date Relève first
+                                            Sort by the date Pulse first
                                             detected a pending update.
                                         </span>
                                     </label>
@@ -696,7 +769,7 @@ function App() {
                             </p>
                         )}
                         {visible.map((r, i) => {
-                            const blocked = excluded.includes(r.id);
+                            const blocked = exclusions.has(r.id);
                             return (
                                 <article
                                     className="gridrow package"

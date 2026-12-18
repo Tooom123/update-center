@@ -11,26 +11,30 @@ import type { Item } from "./provider";
 export function Brand() {
     return (
         <div className="brand">
-            <img src="/releve.svg" width="42" height="42" alt="" />
-            Relève
+            <img src="/pulse.svg" width="42" height="42" alt="" />
+            Pulse
         </div>
     );
 }
 
-// The folds echo the rising stroke in the mark.
-export function Folds() {
+export function Waveform() {
     return (
         <svg
-            className="folds"
+            className="waveform"
             aria-hidden="true"
-            viewBox="0 0 220 166"
+            viewBox="0 0 220 132"
             fill="none"
         >
-            <g stroke="currentColor" strokeWidth="1.25">
-                <path d="M-20 142 30 59H89L47 129H-12M-12 142 34 66H76L42 122H-12" />
-                <path d="M82 149 148 39H235 M99 149 159 50H235 M116 149 169 61H235" />
-                <path d="M134 149 170 89H230M151 149 181 100H230" />
-            </g>
+            {[0, 1, 2, 3, 4].map((i) => (
+                <path
+                    key={i}
+                    d="M-5 60H50Q55 60 58 54L74 17Q76 12 78 19L100 105Q102 112 105 105L128 43Q130 37 134 43L143 57Q145 60 150 60H230"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    transform={`translate(0 ${i * 6})`}
+                    opacity={1 - i * 0.16}
+                />
+            ))}
         </svg>
     );
 }

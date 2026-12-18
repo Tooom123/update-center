@@ -1,5 +1,5 @@
 {
-    "name": "update-center",
+    "name": "pulse",
     "private": true,
     "type": "module",
     "scripts": {
@@ -9,7 +9,7 @@
         "e2e": "playwright test",
         "desktop": "tauri build --bundles nsis",
         "lint": "prettier --check src",
-        "icons": "tauri icon public/releve.svg --output src-tauri/icons",
+        "icons": "tauri icon public/pulse.svg --output src-tauri/icons",
         "native-assets": "npm run icons && node scripts/prepare-winget.mjs"
     },
     "dependencies": {
