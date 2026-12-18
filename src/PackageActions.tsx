@@ -26,7 +26,11 @@ export function PackageActions({
             {excluded ? (
                 <small>Excluded</small>
             ) : (
-                <button disabled={disabled} onClick={onUpdate}>
+                <button
+                    aria-label={"Update " + name}
+                    disabled={disabled}
+                    onClick={onUpdate}
+                >
                     Update
                 </button>
             )}

@@ -57,7 +57,9 @@ export function GameTransfer({
                             : "Waiting for Steam",
                     });
                     if (changed) return;
-                } else setValue(next);
+                } else if (next.phase === "Update required")
+                    setValue({ phase: "Waiting for Steam" });
+                else setValue(next);
                 if (next.phase === "Simulation complete") return;
             } catch {
                 if (stopped) return;
@@ -83,9 +85,11 @@ export function GameTransfer({
             <p>
                 {demo
                     ? "Simulation only. No game files are changed."
-                    : error
-                      ? "Try scanning the library again."
-                      : "Measurements follow Steam’s saved counters and may lag. Estimates cover this phase only."}
+                    : value.phase === "Waiting for Steam"
+                      ? "Watching the local manifest. Steam controls when the download starts."
+                      : error
+                        ? "Try scanning the library again."
+                        : "Measurements follow Steam’s saved counters and may lag. Estimates cover this phase only."}
             </p>
             <button onClick={close}>
                 {demo ? "Close simulation" : "Stop tracking"}

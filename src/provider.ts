@@ -81,8 +81,11 @@ export function provider(demo: boolean): Provider {
             source: "Demo",
             cancellation: "between",
             scan: async () => structuredClone(rows),
-            async update(item) {
-                await new Promise((resolve) => setTimeout(resolve, 800));
+            async update(item, onSample) {
+                for (const mib of [0, 2, 5, 7, 9, 13, 16, 19, 23, 26, 30]) {
+                    onSample?.(mib * 1048576, 32 * 1048576);
+                    await new Promise((resolve) => setTimeout(resolve, 155));
+                }
                 Object.assign(rows.find((r) => r.id === item.id)!, {
                     version: item.target,
                     target: "",

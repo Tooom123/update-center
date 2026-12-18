@@ -355,6 +355,8 @@ test("overview shows rated updates and refreshes on restart", async ({
     await page.getByText("Check Windows updates").click();
     await expect(page.getByText(/Critical/)).toBeVisible();
     await expect(page.getByText("Demo quality update")).toHaveCount(0);
+    await page.getByText("Drivers", { exact: true }).click();
+    await expect(page.getByText("Demo quality update")).toBeVisible();
     await page.evaluate(() => {
         const data = JSON.parse(localStorage.Demoinventory);
         data.rows[1].since = Date.now() - 35 * 86400000;
@@ -365,4 +367,47 @@ test("overview shows rated updates and refreshes on restart", async ({
     await page.getByLabel(/Oldest pending/).check();
     await expect(page.locator("article").first()).toContainText("Orbit");
     await expect(page.locator("article").first()).toContainText("Pending 35 d");
+});
+
+test("watching a pending game reads only the selected Steam manifest", async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        Object.assign(window, {
+            __TAURI__: {
+                core: {
+                    invoke: async (command: string, args: any) => {
+                        if (command === "scan") return [];
+                        if (command === "devices")
+                            return { rows: [], warnings: [] };
+                        if (command === "libraries")
+                            return {
+                                rows: [
+                                    {
+                                        source: "Steam",
+                                        name: "Pending title",
+                                        id: "42",
+                                        version: "1",
+                                        transfer: { phase: "Update required" },
+                                    },
+                                ],
+                                warnings: [],
+                            };
+                        if (command === "steam_status" && args.id === 42)
+                            return { phase: "Update required" };
+                        throw Error("Unexpected command");
+                    },
+                },
+            },
+        });
+    });
+    await page.goto("/");
+    await page.getByText("Gaming", { exact: true }).click();
+    await page.getByText("Watch for download").click();
+    await expect(page.getByText("Waiting for Steam")).toBeVisible();
+    await expect(page.getByRole("progressbar")).not.toHaveAttribute(
+        "aria-valuenow",
+        /.+/,
+    );
+    await page.getByText("Stop tracking").click();
 });

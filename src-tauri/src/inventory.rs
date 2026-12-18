@@ -25,7 +25,7 @@ fn phase(state: Option<StateFlags>) -> &'static str {
         (Uninstalling,"Unknown"), (UpdatePaused,"Paused"), (UpdateStopping,"Stopping"),
         (Committing,"Applying"), (Staging,"Staging"), (Validating,"Verifying"),
         (Downloading,"Downloading"), (Preallocating,"Preparing"),
-        (UpdateRunning,"Updating")
+        (UpdateRunning,"Updating"), (UpdateRequired,"Update required")
     ] {
         if state.flags().any(|f| f==flag) { return label; }
     }
@@ -226,7 +226,8 @@ fn game_evidence() {
     assert!(!installed_state(42,Some(StateFlags(2048+4))));
     assert!(!installed_state(42,None));
     assert!(installed_state(42,Some(StateFlags(6))));
-    assert_eq!(phase(Some(StateFlags(6))), "Unknown");
+    assert_eq!(phase(Some(StateFlags(4))), "Unknown");
+    assert_eq!(phase(Some(StateFlags(6))), "Update required");
     assert_eq!(phase(Some(StateFlags(1048578))), "Downloading");
     assert_eq!(phase(Some(StateFlags(1049090))), "Paused");
 }

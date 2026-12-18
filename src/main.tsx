@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
     Search,
+    ShieldCheck,
+    ChevronDown,
     Monitor,
     ArrowRight,
     Boxes,
@@ -16,7 +18,11 @@ import {
     Settings,
 } from "lucide-react";
 import { inventory, Report, Scan, sections } from "./inventory";
-import { InventoryPanel, WindowsSearch } from "./InventoryPanel";
+import {
+    InventoryPanel,
+    WindowsSearch,
+    useWindowsSearch,
+} from "./InventoryPanel";
 import {
     dateUpdates,
     Item,
@@ -94,6 +100,7 @@ function saved<T>(key: string, initial: T) {
 }
 
 function App() {
+    const windowsSearch = useWindowsSearch(p.source === "Demo");
     const [oldest, sortOldest] = useState(false);
     const [page, go] = useState<Page>("Overview"),
         [search, find] = useState(""),
@@ -181,14 +188,13 @@ function App() {
             : page === "Overview"
               ? [...updates, ...rows.filter((r) => !r.target)]
               : rows;
+    const query = search.trim().toLowerCase();
     const visible = list.filter(
         (r) =>
             (!filter ||
                 statuses[filter] === status(r) ||
                 (filter === 4 && excluded.includes(r.id))) &&
-            (r.name + " " + r.id)
-                .toLowerCase()
-                .includes(search.trim().toLowerCase()),
+            (!query || (r.name + " " + r.id).toLowerCase().includes(query)),
     );
     function open(items: Item[]) {
         preview(items);
@@ -271,7 +277,11 @@ function App() {
                     <Monitor size={18} />
                     <div>
                         <strong>
-                            {p.source === "Demo" ? "Demo mode" : "Windows 11"}
+                            {p.source === "Demo"
+                                ? "Demo mode"
+                                : "__TAURI__" in window
+                                  ? "Desktop"
+                                  : "Browser"}
                         </strong>
                         <small>
                             {p.source === "Demo" ? "Simulation only" : "WinGet"}
@@ -300,6 +310,7 @@ function App() {
                         page !== "History" && (
                             <button
                                 className="scan"
+                                aria-busy={scanning}
                                 disabled={busy}
                                 onClick={scan}
                             >
@@ -325,11 +336,13 @@ function App() {
                         value={meter}
                     >
                         <p>
-                            {meter.percentage !== undefined
-                                ? "Progress for this step only. Waiting for the installer result."
-                                : meter.done === undefined
-                                  ? "WinGet has not reported bytes. Vendor dialogs and permission requests may still appear."
-                                  : "Approximate transfer figures from WinGet. Time excludes installation."}
+                            {p.source === "Demo"
+                                ? "Simulated transfer. No software will be installed."
+                                : meter.percentage !== undefined
+                                  ? "Progress for this step only. Waiting for the installer result."
+                                  : meter.done === undefined
+                                    ? "WinGet has not reported bytes. Vendor dialogs and permission requests may still appear."
+                                    : "Approximate transfer figures from WinGet. Time excludes installation."}
                         </p>
                         <button
                             disabled={stopping}
@@ -503,16 +516,21 @@ function App() {
                         )}
                     </>
                 ) : extra ? (
-                    <InventoryPanel
-                        key={extra + generation.current}
-                        section={extra}
-                        report={
-                            reports[
-                                extra === "Gaming" ? "libraries" : "devices"
-                            ]
-                        }
-                        demo={p.source === "Demo"}
-                    />
+                    <>
+                        {extra === "Drivers" && (
+                            <WindowsSearch search={windowsSearch} />
+                        )}
+                        <InventoryPanel
+                            key={extra + generation.current}
+                            section={extra}
+                            report={
+                                reports[
+                                    extra === "Gaming" ? "libraries" : "devices"
+                                ]
+                            }
+                            demo={p.source === "Demo"}
+                        />
+                    </>
                 ) : (
                     <>
                         {page === "Overview" && (
@@ -564,33 +582,43 @@ function App() {
                                         </button>
                                     ))}
                                 </div>
+                                <div className="priorities">
+                                    <details>
+                                        <summary>
+                                            <ShieldCheck size={16} />
+                                            Windows security updates
+                                            <ChevronDown size={14} />
+                                        </summary>
+                                        <WindowsSearch
+                                            overview
+                                            search={windowsSearch}
+                                        />
+                                    </details>
+                                    <label title="Sort by the date Relève first detected a pending update">
+                                        <input
+                                            type="checkbox"
+                                            aria-describedby="pending-help"
+                                            checked={oldest}
+                                            onChange={(e) =>
+                                                sortOldest(e.target.checked)
+                                            }
+                                        />{" "}
+                                        Oldest pending first
+                                        <span
+                                            className="sr-only"
+                                            id="pending-help"
+                                        >
+                                            Sort by the date Relève first
+                                            detected a pending update.
+                                        </span>
+                                    </label>
+                                </div>
                             </section>
-                        )}
-                        {page === "Overview" && (
-                            <>
-                                <details>
-                                    <summary>Windows security updates</summary>
-                                    <WindowsSearch
-                                        overview
-                                        demo={p.source === "Demo"}
-                                    />
-                                </details>
-                                <label>
-                                    <input
-                                        type="checkbox"
-                                        checked={oldest}
-                                        onChange={(e) =>
-                                            sortOldest(e.target.checked)
-                                        }
-                                    />{" "}
-                                    Oldest pending first · based on first
-                                    detection
-                                </label>
-                            </>
                         )}
                         <div className="toolbar">
                             <h2>
-                                Applications <small>{visible.length}</small>
+                                Applications{" "}
+                                <small>{time ? visible.length : "—"}</small>
                             </h2>
                             <label className="search">
                                 <Search size={16} />
@@ -625,7 +653,7 @@ function App() {
                                 <span>Status &amp; actions</span>
                             </div>
                         )}
-                        {!visible.length && !busy && (
+                        {!!time && !visible.length && !busy && !error && (
                             <p>
                                 {page === "Updates" && !updates.length
                                     ? "No available updates reported. Unknown versions are not counted as current."

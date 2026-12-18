@@ -234,8 +234,8 @@ header {
     flex-wrap: wrap;
 }
 .top {
-    min-height: 93px;
-    margin-bottom: 28px;
+    min-height: 76px;
+    margin-bottom: 20px;
     border-bottom: 1px solid var(--line);
 }
 .last-scan {
@@ -244,9 +244,17 @@ header {
     font-size: 12px;
 }
 .summary {
-    padding: 0 0 24px;
-    margin: 0 0 28px;
-    border-bottom: 1px solid var(--line);
+    --inset: clamp(14px, 2vw, 26px);
+    padding: var(--inset) var(--inset) 0;
+    margin-bottom: 16px;
+    background: linear-gradient(
+        115deg,
+        var(--surface) 36%,
+        color-mix(in srgb, var(--teal) 6%, var(--surface))
+    );
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    box-shadow: 0 3px 12px #10363605;
 }
 .message {
     font-weight: 610;
@@ -260,10 +268,10 @@ header {
     height: 1.15em;
 }
 .meter {
-    margin: 23px 0 11px;
+    margin: 18px 0 10px;
     display: flex;
     gap: 3px;
-    height: 7px;
+    height: 8px;
     background: var(--line);
     overflow: hidden;
     border-radius: 3px;
@@ -285,7 +293,8 @@ header {
 }
 .legend {
     display: flex;
-    gap: clamp(10px, 2.3vw, 36px);
+    gap: 5px;
+    justify-content: space-between;
     align-items: center;
 }
 .legend i {
@@ -297,8 +306,8 @@ header {
     font-weight: 455;
     color: var(--muted);
     background: none;
-    border: 0;
-    padding: 4px 0;
+    border: 1px solid transparent;
+    padding: 5px 9px;
     min-height: 25px;
     gap: 6px;
 }
@@ -366,7 +375,7 @@ article:last-of-type {
     border-bottom: 1px solid var(--line);
 }
 .package {
-    padding: 18px 0;
+    padding: 14px 0;
 }
 .identity {
     gap: 13px;
@@ -499,9 +508,6 @@ progress {
     }
     aside button {
         height: 36px;
-    }
-    .top {
-        min-height: 70px;
     }
     aside footer {
         padding-top: 10px;
@@ -701,23 +707,6 @@ main {
     font-weight: 680;
 }
 @media (max-height: 610px) {
-    .top {
-        margin-bottom: 17px;
-        min-height: 60px;
-    }
-    .summary {
-        padding-bottom: 12px;
-        margin-bottom: 12px;
-    }
-    .meter {
-        margin: 14px 0 7px;
-    }
-    .toolbar {
-        margin: 13px 0;
-    }
-    .package {
-        padding: 10px 0;
-    }
     .columns {
         padding-bottom: 7px;
     }
@@ -727,4 +716,99 @@ main {
 }
 .scan-help header {
     justify-content: flex-start;
+}
+.legend button[aria-pressed="true"] {
+    background: var(--hover);
+    border-color: var(--line);
+    color: var(--ink);
+}
+.priorities {
+    position: relative;
+    border-top: 1px solid var(--line);
+    margin-top: 13px;
+}
+.priorities summary,
+.priorities label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    min-height: 45px;
+    font-size: 13px;
+    color: var(--ink);
+    font-weight: 525;
+    width: fit-content;
+}
+.priorities summary svg:first-child {
+    color: var(--teal);
+}
+.priorities summary:hover,
+.priorities label:hover {
+    color: var(--teal);
+}
+.priorities details[open] summary svg:last-child {
+    transform: rotate(180deg);
+}
+.priorities label {
+    position: absolute;
+    top: 0;
+    right: 0;
+}
+.priorities .windows {
+    margin: 0 0 15px;
+}
+.package:hover {
+    background: color-mix(in srgb, var(--hover) 65%, transparent);
+}
+aside b {
+    background: #ffffff12;
+    border-radius: 7px;
+    padding: 1px 7px;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .scan[aria-busy="true"] svg {
+        animation: spin-scan 1.5s linear infinite;
+    }
+    @keyframes spin-scan {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+}
+@media (max-width: 960px) {
+    .legend button {
+        padding: 4px;
+        gap: 4px;
+    }
+    .priorities summary,
+    .priorities label {
+        font-size: 12px;
+    }
+}
+@media (max-height: 610px) {
+    .top {
+        margin-bottom: 10px;
+        min-height: 54px;
+    }
+    .summary {
+        --inset: 14px;
+        margin-bottom: 10px;
+    }
+    .summary .meter {
+        margin: 11px 0 8px;
+        height: 5px;
+    }
+    .priorities {
+        margin-top: 9px;
+    }
+    .priorities summary,
+    .priorities label {
+        min-height: 32px;
+    }
+    .toolbar {
+        margin: 10px 0;
+    }
+    .package {
+        padding: 7px 0;
+    }
 }

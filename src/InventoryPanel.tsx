@@ -19,13 +19,7 @@ const notes = {
     Drivers:
         "Installed hardware and OS versions. Check Windows Update or the manufacturer for newer versions.",
 };
-export function WindowsSearch({
-    demo,
-    overview,
-}: {
-    demo: boolean;
-    overview: boolean;
-}) {
+export function useWindowsSearch(demo: boolean) {
     const [pending, setPending] = useState(false);
     const [titles, setTitles] = useState<string[]>();
     const [error, setError] = useState("");
@@ -48,6 +42,16 @@ export function WindowsSearch({
             setPending(false);
         }
     }
+    return { pending, titles, error, check };
+}
+export function WindowsSearch({
+    search,
+    overview = false,
+}: {
+    search: ReturnType<typeof useWindowsSearch>;
+    overview?: boolean;
+}) {
+    const { pending, titles, error, check } = search;
     const ranks = ["Critical", "Important", "Moderate", "Low"];
     function rank(title: string) {
         const index = ranks.findIndex((level) =>
@@ -65,8 +69,8 @@ export function WindowsSearch({
                 Windows Update
             </h2>
             <p>
-                Windows security ratings come from Microsoft. WinGet risk is
-                unknown. Install Windows updates in Settings.
+                Microsoft rates Windows patches separately from apps. Install
+                patches in Windows Settings.
             </p>
             <header>
                 <button className="primary" disabled={pending} onClick={check}>
@@ -119,8 +123,7 @@ export function InventoryPanel({
     }, [tracked]);
     if (!report) return <p role="status">Reading inventory…</p>;
     const rows = summarize(report, section);
-    if (section === "Gaming")
-        rows.sort((a, b) => Number(!!b.transfer) - Number(!!a.transfer));
+
     const visible = rows.filter(
         (r) =>
             (!source || source === r.source) &&
@@ -128,9 +131,6 @@ export function InventoryPanel({
     );
     return (
         <>
-            {section === "Drivers" && (
-                <WindowsSearch overview={false} demo={demo} />
-            )}
             <div ref={panel}>
                 {tracked && (
                     <GameTransfer
@@ -182,10 +182,7 @@ export function InventoryPanel({
                     tracked?.id === row.id && row.source === "Steam";
                 const phase = row.transfer?.phase;
                 const canTrack =
-                    row.source === "Steam" &&
-                    phase &&
-                    phase !== "Unknown" &&
-                    phase !== "Update required";
+                    row.source === "Steam" && phase && phase !== "Unknown";
 
                 const Icon =
                     section === "Gaming"
@@ -227,7 +224,9 @@ export function InventoryPanel({
                                 <button onClick={() => track(row)}>
                                     {demo
                                         ? "Simulate update"
-                                        : "Track transfer"}
+                                        : phase === "Update required"
+                                          ? "Watch for download"
+                                          : "Track transfer"}
                                 </button>
                             )}
                     </article>

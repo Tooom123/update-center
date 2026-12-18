@@ -11,6 +11,12 @@ export type Scan = "devices" | "libraries";
 export const sections = ["Gaming", "Drivers", "Registry"] as const;
 export type Section = (typeof sections)[number];
 
+export function gamePriority(row: Entry) {
+    const phase = row.transfer?.phase;
+    if (row.source !== "Steam" || !phase || phase === "Unknown") return 2;
+    return phase === "Update required" ? 1 : 0;
+}
+
 export function summarize(report: Report, section: Section) {
     const unique = new Map<string, Entry>();
     for (const row of report.rows) {
@@ -31,7 +37,10 @@ export function summarize(report: Report, section: Section) {
             prior.source += " + " + row.source;
         else if (!prior) unique.set(key, { ...row });
     }
-    return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
+    return [...unique.values()].sort(
+        (a, b) =>
+            gamePriority(a) - gamePriority(b) || a.name.localeCompare(b.name),
+    );
 }
 
 export async function native<T>(

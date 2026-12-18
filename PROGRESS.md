@@ -54,4 +54,10 @@ Commands: rustc --edition 2021 --test src-tauri/src/installed.rs -o /tmp/releve-
 
 Added per-user NSIS startup and uninstall hooks, first-observed pending age, on-demand Windows severity ranking, active Steam sorting, WinGet percent and localized byte parsing and time-scaled kbit/s charts. Launch scan already existed. No new launcher or vendor installer control. Quota unavailable.
 
-Passed npm run lint, npm test (15), npm run build, rustc --edition 2021 --test src-tauri/src/transfers.rs -o /tmp/releve-transfer && /tmp/releve-transfer (4), CHROMIUM_PATH=/root/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (11 outside sandbox after Chromium socket denial). Windows CI and live validation pending. Check tests/windows-update.ps1, NSIS registration/removal and actual WinGet output on Windows. Verify BlueStacks vendor support before any custom switches. No live installs.
+Passed npm run lint, npm test (15), npm run build, rustc --edition 2021 --test src-tauri/src/transfers.rs -o /tmp/releve-transfer && /tmp/releve-transfer (4), CHROMIUM_PATH=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (11 outside sandbox after Chromium socket denial). Windows CI and live validation pending. Check tests/windows-update.ps1, NSIS registration/removal and actual WinGet output on Windows. Verify BlueStacks vendor support before any custom switches. No live installs.
+
+## 0.1.4 desktop review and pending Steam games
+
+Two developer/reviewer cycles in Chromium at 800×540 and 1080×740, including dark mode and a synthetic 2,000-row search. Compact dashboard, active filters, session-shared Windows results, demo chart and pending Steam watch. Captured docs screenshots in explicit demo. Game provider findings in docs/game-updates.md. Published unsigned v0.1.3 from Windows run 50327994068 after sha256sum -c SHA256SUMS. Added GitHub description and topics. Quota unavailable.
+
+Passed npm run lint, npm test (16), npm run build, CHROMIUM_PATH=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (12). Check Windows CI for this commit and verify SHA256SUMS before publishing v0.1.4. Next validate live pending-to-download transitions, installer and sign-in on Windows. Views below the supported 800px minimum may clip with zoom. No live installs.
