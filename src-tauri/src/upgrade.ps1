@@ -2,6 +2,7 @@
 # progress stream asynchronously and expose only bounded numeric records.
 $ErrorActionPreference = 'Stop'
 $worker = [PowerShell]::Create()
+$started = $false
 try {
     $null = $worker.AddCommand('Import-Module').AddParameter('Name', $env:PULSE_WINGET_MANIFEST).AddParameter('ErrorAction', 'Stop').Invoke()
     if ($worker.HadErrors) { exit 21 }
@@ -19,6 +20,7 @@ try {
     if ($env:PULSE_ID -eq 'Docker.DockerDesktop') { $parameters.Override = 'install --quiet' }
     $null = $worker.AddParameters($parameters)
     $pending = $worker.BeginInvoke()
+    $started = $true
     $stream = $worker.Streams.Progress
     $index = 0
     do {
@@ -40,14 +42,17 @@ try {
         if ($latest) { [Console]::WriteLine($latest); [Console]::Out.Flush() }
     } until ($finished)
     $results = @($worker.EndInvoke($pending))
-    if ($worker.HadErrors -or $results.Count -ne 1 -or $results[0].Id -cne $env:PULSE_ID) { exit 23 }
+    if ($worker.HadErrors -or $results.Count -eq 0) { exit 23 }
+    if ($results.Count -ne 1 -or $results[0].Id -cne $env:PULSE_ID) { exit 27 }
     $result = $results[0]
     if ($result.Status -ne 'Ok') {
-        if ($result.RebootRequired) { exit 24 }
+        if ($result.RebootRequired -or $result.InstallerErrorCode -in @(1641,3010)) { exit 24 }
+        if ($result.InstallerErrorCode -in @(1603,1618,1730)) { exit $result.InstallerErrorCode }
         exit 23
     }
     if ($result.RebootRequired) { exit 3010 }
 } catch {
+    if (!$started) { exit 21 }
     exit 23
 } finally {
     $worker.Dispose()

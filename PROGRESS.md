@@ -79,3 +79,9 @@ Renamed UI, icon, binaries, per-user setup, docs, screenshots, package metadata,
 Ran npm run icons, npm run build, npm run lint, npm test (16 passed), CHROMIUM_PATH=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (14 passed). Refreshed four screenshots in explicit demo mode with simulated desktop controls. Next verify native Windows packaging and publish checked assets. Live migration and installation remain untested. No installed software changed.
 
 Windows run 50340915204 passed for 07a74de, including 10 Rust tests, Edge, PowerShell and extracted pulse.exe product identity. Published v0.2.0 with gh release create --prerelease. Ran gh run download 50340915204 -n Pulse-Windows-x64 -D /tmp/pulse-020 and (cd /tmp/pulse-020 && sha256sum -c SHA256SUMS). GitHub asset digest matched. Next validate migration and live progress with owner approval. GitHub still warns about Node 20 action versions.
+
+## Pulse 0.2.1 queue recovery
+
+Package-level failures now continue to the next approved item. Cancellation, busy installers, restart requirements and provider interruptions still stop the queue with a reason. Post-scan retries require matching identity and versions. Optional per-item UAC uses the verified Microsoft package manager and exact arguments. No automatic elevation, agreement acceptance or restart.
+
+Passed npm run lint, npm test (17, including a 23-item failure fixture), npm run build, CHROMIUM_PATH=$HOME/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (15), rustc --edition 2021 --test src-tauri/src/policy.rs -o /tmp/pulse-policy21 && /tmp/pulse-policy21 (4). Windows PowerShell fixtures tests/upgrade.ps1 and tests/elevated-upgrade.ps1 passed from WSL using temporary wrappers python3 /tmp/ps-test.py and python3 /tmp/check-elevated21.py. No real upgrade or elevation. Verify Windows CI, publish checked asset, validate a real retry only with permission. Quota unavailable.

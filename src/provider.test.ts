@@ -14,7 +14,7 @@ test("malformed output", () => expect(() => normalize([{ id: 1 }])).toThrow());
 test("missing desktop bridge", async () => {
     await expect(provider(false).scan()).rejects.toThrow();
 });
-test("failed update stops queue", async () => {
+test("a provider interruption stops the queue", async () => {
     const results: string[] = [];
     await queue(
         {
@@ -84,4 +84,32 @@ test("pending age survives a newer offer and resets on installed version change"
             .since,
     ).toBe(200);
     expect(normalize(previous)[0].since).toBe(100);
+});
+
+test("one installer failure leaves all 22 remaining approved updates eligible", async () => {
+    const items = Array.from({ length: 23 }, (_, i) => ({
+        ...row,
+        id: "Vendor.App" + i,
+    }));
+    const attempted: string[] = [];
+    const report = await queue(
+        {
+            ...provider(true),
+            async update(item, _sample, admin) {
+                attempted.push(item.id);
+                expect(admin).toBe(false);
+                return item === items[0]
+                    ? { failure: "Installer error 1603" }
+                    : "WinGet succeeded";
+            },
+        },
+        items,
+        () => false,
+        () => {},
+        () => {},
+        undefined,
+        true,
+    );
+    expect(attempted).toEqual(items.map((item) => item.id));
+    expect(report).toEqual({ failed: [items[0]], reason: "" });
 });

@@ -508,3 +508,52 @@ test("Pulse limits review to filtered updates and supports keyboard navigation",
     await page.getByText("Overview", { exact: true }).click();
     await expect(page.getByText("Update All (1)")).toBeEnabled();
 });
+
+test("failed package does not block the rest and admin retry is explicit", async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const calls: unknown[] = [];
+        Object.assign(window, {
+            calls,
+            __TAURI__: {
+                core: {
+                    Channel: class {},
+                    invoke: async (command: string, args: any) => {
+                        if (command === "scan")
+                            return ["One", "Two"].map((name) => ({
+                                name,
+                                id: "Vendor." + name,
+                                version: "1",
+                                target: "2",
+                            }));
+                        if (command === "upgrade") {
+                            calls.push([args.id, args.admin]);
+                            if (args.id === "Vendor.One" && !args.admin)
+                                return { failure: "Installer error 1603" };
+                            return "WinGet succeeded";
+                        }
+                        return { rows: [], warnings: [] };
+                    },
+                },
+            },
+        });
+    });
+    await page.goto("/");
+    await page.getByText("Update All (2)").click();
+    await expect(page.getByLabel(/Request administrator/)).toHaveCount(0);
+    await page.getByText("Confirm installation (2)").click();
+    await expect(page.getByText(/1 succeeded · 1 failed/)).toBeVisible();
+    await expect(page.getByText(/Installer error 1603/)).toBeVisible();
+    await page.getByText("Review retry for One").click();
+    await expect(page.getByLabel(/Request administrator/)).not.toBeChecked();
+    await page.getByLabel(/Request administrator/).check();
+    await page.getByText("Confirm installation (1)").click();
+    await expect
+        .poll(() => page.evaluate(() => (window as any).calls))
+        .toEqual([
+            ["Vendor.One", false],
+            ["Vendor.Two", false],
+            ["Vendor.One", true],
+        ]);
+});

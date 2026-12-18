@@ -112,17 +112,35 @@ async fn scan()->Result<Vec<Item>,String>{
     }).await.map_err(|_|"Scan interrupted")?
 }
 
+#[derive(serde::Serialize)]
+#[serde(untagged)]
+enum UpgradeResult {
+    Completed(String),
+    Failed { failure: &'static str },
+}
+
 #[tauri::command]
-async fn upgrade(id:String,target:String,samples:Samples)->Result<String,String>{
-    tauri::async_runtime::spawn_blocking(move || -> Result<String,String>{
+async fn upgrade(id:String,target:String,samples:Samples,admin:bool)->Result<UpgradeResult,String>{
+    tauri::async_runtime::spawn_blocking(move || -> Result<UpgradeResult,String>{
         let mut items=ITEMS.try_lock().map_err(|_|"Busy")?;
         let index=items.iter().position(|i|i.id==id && i.target==target && policy::valid(&target))
             .ok_or("Rescan required")?;
         items.remove(index);
-        let mut cmd = winget_module()?;
+        let mut cmd = if admin {
+            let mut elevated = windows_shell()?;
+            elevated.args(["-NoProfile", "-NonInteractive", "-Command", include_str!("elevated-upgrade.ps1")]);
+            elevated
+        } else {
+            let mut standard = winget_module()?;
+            standard.arg(include_str!("upgrade.ps1"));
+            standard
+        };
         cmd.env("PULSE_ID", id).env("PULSE_TARGET", target);
-        cmd.arg(include_str!("upgrade.ps1"));
-        policy::outcome(run(cmd, Operation::Upgrade(samples))?.0)
+        let code = run(cmd, Operation::Upgrade(samples))?.0;
+        if let Some(failure) = policy::package_failure(code) {
+            return Ok(UpgradeResult::Failed { failure });
+        }
+        policy::outcome(code).map(UpgradeResult::Completed)
     }).await.map_err(|_|"Update interrupted")?
 }
 

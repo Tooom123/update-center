@@ -900,3 +900,12 @@ aside b {
 .history-toolbar {
     margin: 18px 0;
 }
+.review .admin-option {
+    margin-top: 16px;
+    gap: 8px;
+}
+.retry-list button {
+    margin-top: 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

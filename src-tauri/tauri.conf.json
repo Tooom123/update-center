@@ -1,6 +1,6 @@
 {
     "productName": "Pulse",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "identifier": "org.updatecenter.desktop",
     "build": {
         "beforeDevCommand": "npm run native-assets && npm run dev",

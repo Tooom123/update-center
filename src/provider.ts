@@ -6,11 +6,16 @@ export type Item = {
     current?: boolean;
     since?: number;
 };
+type UpgradeResult = string | { failure: string };
 type OnSample = (done: number, total: number) => void;
 export type Provider = {
     source: "WinGet" | "Demo";
     scan(): Promise<Item[]>;
-    update(item: Item, onSample?: OnSample): Promise<string>;
+    update(
+        item: Item,
+        onSample?: OnSample,
+        admin?: boolean,
+    ): Promise<UpgradeResult>;
     cancellation: "between";
 };
 
@@ -105,7 +110,7 @@ export function provider(demo: boolean): Provider {
         source: "WinGet",
         cancellation: "between",
         scan: () => invoke<Item[]>("scan"),
-        async update({ id, target }, onSample) {
+        async update({ id, target }, onSample, admin = false) {
             const api = (window as any).__TAURI__?.core;
             if (!api?.Channel)
                 throw Error("Desktop progress channel unavailable");
@@ -115,7 +120,12 @@ export function provider(demo: boolean): Provider {
                 if (active) onSample?.(done, total);
             };
             try {
-                return await invoke<string>("upgrade", { id, target, samples });
+                return await invoke<UpgradeResult>("upgrade", {
+                    id,
+                    target,
+                    samples,
+                    admin,
+                });
             } finally {
                 active = false;
             }
@@ -130,20 +140,40 @@ export async function queue(
     start: (s: string) => void,
     record: (s: string) => void,
     onSample?: OnSample,
+    admin = false,
 ) {
+    const failed: Item[] = [];
+    let reason = "";
     for (const item of items) {
-        if (stop()) break;
-        start(item.name);
-        let result: string;
-        try {
-            result = await p.update(item, onSample);
-        } catch (e) {
-            record(item.id + " · " + String(e));
+        if (stop()) {
+            reason = "Cancelled";
             break;
         }
+        start(item.name);
+        let result: UpgradeResult;
+        try {
+            result = await p.update(
+                item,
+                onSample,
+                admin && items.length === 1,
+            );
+        } catch (e) {
+            reason = item.id + " · " + String(e);
+            record(reason);
+            break;
+        }
+        if (typeof result !== "string") {
+            failed.push(item);
+            record(item.id + " · Failed · " + result.failure);
+            continue;
+        }
         record(item.id + " → " + item.target + " · " + result);
-        if (result === "Restart required") break;
+        if (result === "Restart required") {
+            reason = "Restart required after " + item.id;
+            break;
+        }
     }
+    return { failed, reason };
 }
 
 export function dateUpdates(rows: Item[], previous: Item[], now: number) {

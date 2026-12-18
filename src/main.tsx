@@ -120,6 +120,8 @@ function App() {
     const [meter, setMeter] = useState<Transfer>({ phase: "Preparing" });
     const [progress, setProgress] = useState(""),
         [stopping, setStopping] = useState(false);
+    const [admin, setAdmin] = useState(false);
+    const [failures, setFailures] = useState<Item[]>([]);
     const [review, preview] = useState<Item[]>([]),
         [selected, choose] = useState<Item[]>([]);
     const [reports, setReports] = useState<Partial<Record<Scan, Report>>>({});
@@ -202,6 +204,17 @@ function App() {
     );
     const filtered = !!query || !!filter;
     const eligible = visible.filter((r) => r.target && !exclusions.has(r.id));
+    const retries =
+        page === "History" && !busy && !error && !query
+            ? eligible.filter((r) =>
+                  failures.some(
+                      (item) =>
+                          r.id === item.id &&
+                          r.version === item.version &&
+                          r.target === item.target,
+                  ),
+              )
+            : [];
     const events =
         page === "History" && query
             ? history.filter((h) => h.toLowerCase().includes(query))
@@ -230,6 +243,7 @@ function App() {
     }, [review.length]);
 
     function open(items: Item[]) {
+        setAdmin(false);
         preview(items);
         choose(items);
     }
@@ -244,7 +258,9 @@ function App() {
         setStopping(false);
         navigate("History");
         let count = 0;
-        await queue(
+        const elevated = admin && review.length === 1 && p.source === "WinGet";
+        setFailures([]);
+        const { failed, reason } = await queue(
             p,
             review.filter((item) => selected.includes(item)),
             () => stop.current,
@@ -253,7 +269,9 @@ function App() {
                     phase:
                         p.source === "Demo"
                             ? "Simulating update"
-                            : "Updating in the background",
+                            : elevated
+                              ? "Waiting for Windows and WinGet"
+                              : "Updating in the background",
                 });
                 setProgress(++count + " / " + selected.length + " · " + name);
             },
@@ -268,9 +286,19 @@ function App() {
                           }
                         : { phase: "Transferring", done, total },
                 ),
+            elevated,
         );
         if (count < selected.length)
-            record("Queue stopped · " + (selected.length - count) + " skipped");
+            record(reason + " · " + (selected.length - count) + " skipped");
+        else if (failed.length && !reason && count > 1)
+            record(
+                "Queue finished · " +
+                    (count - failed.length) +
+                    " succeeded · " +
+                    failed.length +
+                    " failed",
+            );
+        if (!reason || reason === "Cancelled") setFailures(failed);
         setProgress("");
         await scan();
     }
@@ -378,11 +406,14 @@ function App() {
                         <p>
                             {p.source === "Demo"
                                 ? "Simulated transfer. No software will be installed."
-                                : meter.phase === "Installing"
-                                  ? "Progress for this step only. Waiting for the installer result."
-                                  : meter.done === undefined
-                                    ? "WinGet has not reported bytes. Vendor dialogs and permission requests may still appear."
-                                    : "Approximate transfer figures from WinGet. Time excludes installation."}
+                                : meter.phase ===
+                                    "Waiting for Windows and WinGet"
+                                  ? "Approve this single update in Windows. Elevated updates do not report download progress."
+                                  : meter.phase === "Installing"
+                                    ? "Progress for this step only. Waiting for the installer result."
+                                    : meter.done === undefined
+                                      ? "WinGet has not reported bytes. Vendor dialogs and permission requests may still appear."
+                                      : "Approximate transfer figures from WinGet. Time excludes installation."}
                         </p>
                         <button
                             disabled={stopping}
@@ -456,9 +487,21 @@ function App() {
                         <p>
                             Pulse requests silent installation. Windows may ask
                             for permission and some installers may show their
-                            own window. A failure or restart request stops the
-                            queue.
+                            own window. Other apps continue after a package
+                            failure. A required restart or a system error stops
+                            the queue.
                         </p>
+                        {review.length === 1 && p.source === "WinGet" && (
+                            <label className="admin-option">
+                                <input
+                                    type="checkbox"
+                                    checked={admin}
+                                    onChange={(e) => setAdmin(e.target.checked)}
+                                />
+                                Request administrator approval for this update
+                                only
+                            </label>
+                        )}
                         <header>
                             <button onClick={() => open([])}>Back</button>{" "}
                             <button
@@ -561,6 +604,30 @@ function App() {
                     </section>
                 ) : page === "History" ? (
                     <>
+                        {retries.length > 0 && (
+                            <section className="retry-list">
+                                <h2>
+                                    {retries.length}{" "}
+                                    {retries.length === 1
+                                        ? "update"
+                                        : "updates"}{" "}
+                                    still pending after a failure
+                                </h2>
+                                <p>
+                                    If removal of the old version requires
+                                    administrator rights, select the approval
+                                    option during review.
+                                </p>
+                                {retries.map((item) => (
+                                    <button
+                                        key={item.id}
+                                        onClick={() => open([item])}
+                                    >
+                                        Review retry for {item.name || item.id}
+                                    </button>
+                                ))}
+                            </section>
+                        )}
                         {!!history.length && !progress && (
                             <div className="toolbar history-toolbar">
                                 <h2>

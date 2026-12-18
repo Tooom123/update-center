@@ -19,6 +19,7 @@ jobs:
       - run: ./tests/scan.ps1
       - run: ./tests/windows-update.ps1
       - run: ./tests/upgrade.ps1
+      - run: ./tests/elevated-upgrade.ps1
       - run: npm run desktop
       - name: Check packaged module with built-in Windows PowerShell
         shell: powershell
