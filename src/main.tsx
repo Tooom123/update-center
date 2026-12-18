@@ -16,8 +16,15 @@ import {
     Settings,
 } from "lucide-react";
 import { inventory, Report, Scan, sections } from "./inventory";
-import { InventoryPanel } from "./InventoryPanel";
-import { Item, normalize, provider, queue, status } from "./provider";
+import { InventoryPanel, WindowsSearch } from "./InventoryPanel";
+import {
+    dateUpdates,
+    Item,
+    normalize,
+    provider,
+    queue,
+    status,
+} from "./provider";
 import { Brand, Folds, Identity, UpdateMessage } from "./Brand";
 import { PackageActions } from "./PackageActions";
 import { ScanHelp } from "./ScanHelp";
@@ -87,6 +94,7 @@ function saved<T>(key: string, initial: T) {
 }
 
 function App() {
+    const [oldest, sortOldest] = useState(false);
     const [page, go] = useState<Page>("Overview"),
         [search, find] = useState(""),
         [filter, select] = useState(0);
@@ -139,7 +147,11 @@ function App() {
         void refresh("libraries", generation.current);
         try {
             save({
-                rows: normalize(await p.scan()),
+                rows: dateUpdates(
+                    normalize(await p.scan()),
+                    snapshot.rows,
+                    Date.now(),
+                ),
                 time: new Date().toLocaleString(),
             });
         } catch (e) {
@@ -153,6 +165,8 @@ function App() {
     }, []);
     const { rows, time } = snapshot;
     const updates = rows.filter((r) => r.target);
+    if (page === "Overview" && oldest)
+        updates.sort((a, b) => (a.since ?? Infinity) - (b.since ?? Infinity));
     const current = rows.filter((r) => status(r) === "Up to date").length;
     const counts = [
         rows.length,
@@ -205,7 +219,12 @@ function App() {
                 setProgress(++count + " / " + selected.length + " · " + name);
             },
             record,
-            (done, total) => setMeter({ phase: "Transferring", done, total }),
+            (done, total) =>
+                setMeter(
+                    total === 0
+                        ? { phase: "WinGet operation", percentage: done }
+                        : { phase: "Transferring", done, total },
+                ),
         );
         if (count < selected.length)
             record("Queue stopped · " + (selected.length - count) + " skipped");
@@ -306,9 +325,11 @@ function App() {
                         value={meter}
                     >
                         <p>
-                            {meter.done === undefined
-                                ? "Waiting for transfer details. Installers may request permission."
-                                : "Approximate transfer figures from WinGet. Time excludes installation."}
+                            {meter.percentage !== undefined
+                                ? "Progress for this step only. Waiting for the installer result."
+                                : meter.done === undefined
+                                  ? "WinGet has not reported bytes. Vendor dialogs and permission requests may still appear."
+                                  : "Approximate transfer figures from WinGet. Time excludes installation."}
                         </p>
                         <button
                             disabled={stopping}
@@ -381,6 +402,11 @@ function App() {
                     </section>
                 ) : page === "Settings" ? (
                     <section className="preferences">
+                        <p>
+                            The Windows installer enables launch at sign-in.
+                            Manage it in Windows Settings → Apps → Startup. Each
+                            launch refreshes apps, devices and games.
+                        </p>
                         <fieldset>
                             <legend>Appearance</legend>
                             <div className="themes">
@@ -540,6 +566,28 @@ function App() {
                                 </div>
                             </section>
                         )}
+                        {page === "Overview" && (
+                            <>
+                                <details>
+                                    <summary>Windows security updates</summary>
+                                    <WindowsSearch
+                                        overview
+                                        demo={p.source === "Demo"}
+                                    />
+                                </details>
+                                <label>
+                                    <input
+                                        type="checkbox"
+                                        checked={oldest}
+                                        onChange={(e) =>
+                                            sortOldest(e.target.checked)
+                                        }
+                                    />{" "}
+                                    Oldest pending first · based on first
+                                    detection
+                                </label>
+                            </>
+                        )}
                         <div className="toolbar">
                             <h2>
                                 Applications <small>{visible.length}</small>
@@ -600,6 +648,20 @@ function App() {
                                             Installed version{" "}
                                         </span>
                                         {r.version || "Unknown"}
+                                        {page === "Overview" &&
+                                            oldest &&
+                                            r.since && (
+                                                <small
+                                                    style={{ display: "block" }}
+                                                >
+                                                    Pending{" "}
+                                                    {Math.floor(
+                                                        (Date.now() - r.since) /
+                                                            86400000,
+                                                    )}{" "}
+                                                    d
+                                                </small>
+                                            )}
                                     </span>
                                     <span
                                         className={

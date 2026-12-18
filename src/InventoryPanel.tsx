@@ -19,7 +19,13 @@ const notes = {
     Drivers:
         "Installed hardware and OS versions. Check Windows Update or the manufacturer for newer versions.",
 };
-function WindowsSearch({ demo }: { demo: boolean }) {
+export function WindowsSearch({
+    demo,
+    overview,
+}: {
+    demo: boolean;
+    overview: boolean;
+}) {
     const [pending, setPending] = useState(false);
     const [titles, setTitles] = useState<string[]>();
     const [error, setError] = useState("");
@@ -30,7 +36,10 @@ function WindowsSearch({ demo }: { demo: boolean }) {
         try {
             setTitles(
                 demo
-                    ? ["Demo quality update"]
+                    ? [
+                          "Demo quality update",
+                          "[Security / Critical] Demo security update",
+                      ]
                     : await native<string[]>("windows_updates"),
             );
         } catch (e) {
@@ -39,6 +48,16 @@ function WindowsSearch({ demo }: { demo: boolean }) {
             setPending(false);
         }
     }
+    const ranks = ["Critical", "Important", "Moderate", "Low"];
+    function rank(title: string) {
+        const index = ranks.findIndex((level) =>
+            title.startsWith("[Security / " + level + "]"),
+        );
+        return index < 0 ? 4 : index;
+    }
+    const security = titles
+        ?.filter((t) => rank(t) < 4)
+        .sort((a, b) => rank(a) - rank(b));
     return (
         <section className="windows">
             <h2>
@@ -46,8 +65,8 @@ function WindowsSearch({ demo }: { demo: boolean }) {
                 Windows Update
             </h2>
             <p>
-                Search your configured Windows update service for applicable
-                updates. Review and install in Windows Settings.
+                Windows security ratings come from Microsoft. WinGet risk is
+                unknown. Install Windows updates in Settings.
             </p>
             <header>
                 <button className="primary" disabled={pending} onClick={check}>
@@ -63,10 +82,18 @@ function WindowsSearch({ demo }: { demo: boolean }) {
             {error && <p role="alert">{error}</p>}
             {titles && (
                 <>
+                    {overview && (
+                        <p>
+                            {security?.length} with a security rating · See
+                            Drivers for all results.
+                        </p>
+                    )}
                     <ul>
-                        {titles.map((title, i) => (
-                            <li key={i}>{title}</li>
-                        ))}
+                        {(overview ? (security ?? []) : titles).map(
+                            (title, i) => (
+                                <li key={i}>{title}</li>
+                            ),
+                        )}
                     </ul>
                 </>
             )}
@@ -92,6 +119,8 @@ export function InventoryPanel({
     }, [tracked]);
     if (!report) return <p role="status">Reading inventory…</p>;
     const rows = summarize(report, section);
+    if (section === "Gaming")
+        rows.sort((a, b) => Number(!!b.transfer) - Number(!!a.transfer));
     const visible = rows.filter(
         (r) =>
             (!source || source === r.source) &&
@@ -99,7 +128,9 @@ export function InventoryPanel({
     );
     return (
         <>
-            {section === "Drivers" && <WindowsSearch demo={demo} />}
+            {section === "Drivers" && (
+                <WindowsSearch overview={false} demo={demo} />
+            )}
             <div ref={panel}>
                 {tracked && (
                     <GameTransfer

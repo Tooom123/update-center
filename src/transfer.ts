@@ -1,5 +1,6 @@
 export type Transfer = {
     phase: string;
+    percentage?: number;
     done?: number | null;
     total?: number | null;
     build?: number | null;

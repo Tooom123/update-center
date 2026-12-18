@@ -309,6 +309,9 @@ test("real queue accepts numeric transfer events without treating a transfer as 
                                 },
                             ];
                         if (command === "upgrade") {
+                            Object.assign(window, {
+                                sample: args.samples.onmessage,
+                            });
                             args.samples.onmessage([512, 1024]);
                             await new Promise((resolve) =>
                                 Object.assign(window, { finish: resolve }),
@@ -329,6 +332,37 @@ test("real queue accepts numeric transfer events without treating a transfer as 
         "50",
     );
     await expect(page.getByText("WinGet succeeded")).toHaveCount(0);
+    await page.waitForTimeout(1050);
+    await page.evaluate(() => (window as any).sample([700, 1024]));
+    await expect(page.getByText(/kbit\/s/)).toBeVisible();
+    await page.evaluate(() => (window as any).sample([800, 1024]));
+    await expect(page.locator(".speed-chart")).toBeVisible();
+    await page.evaluate(() => (window as any).sample([42, 0]));
+    await expect(page.getByRole("progressbar")).toHaveAttribute(
+        "aria-valuenow",
+        "42",
+    );
+    await expect(page.getByText(/kbit\/s/)).toHaveCount(0);
     await page.evaluate(() => (window as any).finish());
     await expect(page.getByText("WinGet succeeded")).toBeVisible();
+});
+
+test("overview shows rated updates and refreshes on restart", async ({
+    page,
+}) => {
+    await page.goto("/?demo");
+    await page.getByText("Windows security updates", { exact: true }).click();
+    await page.getByText("Check Windows updates").click();
+    await expect(page.getByText(/Critical/)).toBeVisible();
+    await expect(page.getByText("Demo quality update")).toHaveCount(0);
+    await page.evaluate(() => {
+        const data = JSON.parse(localStorage.Demoinventory);
+        data.rows[1].since = Date.now() - 35 * 86400000;
+        data.rows[1].name = "Stale";
+        localStorage.Demoinventory = JSON.stringify(data);
+    });
+    await page.reload();
+    await page.getByLabel(/Oldest pending/).check();
+    await expect(page.locator("article").first()).toContainText("Orbit");
+    await expect(page.locator("article").first()).toContainText("Pending 35 d");
 });

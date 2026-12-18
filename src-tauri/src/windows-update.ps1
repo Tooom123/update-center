@@ -7,6 +7,9 @@ $result = $searcher.Search('IsInstalled=0 and IsHidden=0')
 if ($result.ResultCode -ne 2) { throw 'Incomplete Windows Update response' }
 $titles = @(foreach ($update in $result.Updates) {
     if (!$update.Title) { throw 'Missing update title' }
-    [string]$update.Title
+    $severity = [string]$update.MsrcSeverity
+    if ($severity -in @('Critical','Important','Moderate','Low')) {
+        "[Security / $severity] $($update.Title)"
+    } else { [string]$update.Title }
 })
 ConvertTo-Json -InputObject $titles -Compress

@@ -11,8 +11,8 @@ import {
 import "./transfers.css";
 
 function Chart({ points }: Pick<Timeline, "points">) {
-    const speeds = points
-        .slice(-32)
+    const recent = points.slice(-32);
+    const speeds = recent
         .map((p, i, all) =>
             i
                 ? ((p.done - all[i - 1].done) * 1000) /
@@ -24,9 +24,11 @@ function Chart({ points }: Pick<Timeline, "points">) {
     const peak = Math.max(1, ...speeds);
     const coords = speeds
         .map((speed, i) =>
-            [(100 * i) / (speeds.length - 1), 30 - (27 * speed) / peak].join(
-                ",",
-            ),
+            [
+                (100 * (recent[i + 1].time - recent[1].time)) /
+                    (recent[recent.length - 1].time - recent[1].time),
+                30 - (27 * speed) / peak,
+            ].join(","),
         )
         .join(" ");
     return (
@@ -77,7 +79,9 @@ export function TransferPanel({
         return () => clearInterval(timer);
     }, []);
     const { done, ratio, rate, eta } = measures(series, now);
-    const percent = ratio === undefined ? undefined : Math.floor(100 * ratio);
+    const percent =
+        value.percentage ??
+        (ratio === undefined ? undefined : Math.floor(100 * ratio));
     const paused = value.phase === "Paused";
     const disk = value.phase === "Staging";
     const Icon = paused ? Pause : disk ? HardDrive : ArrowDownToLine;
@@ -95,16 +99,24 @@ export function TransferPanel({
                     <small>{source}</small>
                     <h2>{title}</h2>
                 </div>
-                {rate && <Chart points={series.points} />}
+                {!paused && <Chart points={series.points} />}
             </header>
             <div className="phase">
                 <strong role="status">{phase}</strong>
-                {percent !== undefined && <b>{percent}%</b>}
+                {percent !== undefined ? (
+                    <b>
+                        {percent}%
+                        {phase === "Waiting for WinGet" ? " transferred" : ""}
+                    </b>
+                ) : (
+                    !paused && <small>No progress data</small>
+                )}
             </div>
             <div
                 className={
                     "track " +
-                    (percent === undefined &&
+                    ((percent === undefined ||
+                        (ratio === 1 && value.phase === "Transferring")) &&
                     !paused &&
                     value.phase !== "Waiting for Steam"
                         ? "pending"
@@ -112,7 +124,9 @@ export function TransferPanel({
                 }
                 role="progressbar"
                 aria-label={title}
-                aria-valuenow={percent}
+                aria-valuenow={
+                    phase === "Waiting for WinGet" ? undefined : percent
+                }
                 aria-valuemin={0}
                 aria-valuemax={100}
             >
@@ -129,7 +143,16 @@ export function TransferPanel({
                 </div>
                 <div>
                     <dt>{disk ? "Disk rate" : "Transfer rate"}</dt>
-                    <dd>{rate ? size(rate) + "/s" : "—"}</dd>
+                    <dd>
+                        {rate
+                            ? disk
+                                ? size(rate) + "/s"
+                                : ((rate * 8) / 1000).toLocaleString(
+                                      undefined,
+                                      { maximumFractionDigits: 1 },
+                                  ) + " kbit/s"
+                            : "—"}
+                    </dd>
                 </div>
                 <div>
                     <dt>Est. remaining</dt>

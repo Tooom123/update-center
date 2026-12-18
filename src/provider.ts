@@ -4,6 +4,7 @@ export type Item = {
     version: string;
     target: string;
     current?: boolean;
+    since?: number;
 };
 type OnSample = (done: number, total: number) => void;
 export type Provider = {
@@ -41,7 +42,7 @@ export function normalize(data: unknown): Item[] {
         seen.add(key);
     }
     const unique = new Map<string, Item>();
-    for (const { id, name, version, target, current } of data) {
+    for (const { id, name, version, target, current, since } of data) {
         const known =
             id.trim() &&
             version.trim() &&
@@ -56,6 +57,12 @@ export function normalize(data: unknown): Item[] {
             name,
             version,
             target: candidate,
+            ...(candidate &&
+            Number.isSafeInteger(since) &&
+            since > 0 &&
+            since <= Date.now()
+                ? { since }
+                : {}),
             current: !!known && !target && current === true,
         });
     }
@@ -134,4 +141,18 @@ export async function queue(
         record(item.id + " → " + item.target + " · " + result);
         if (result === "Restart required") break;
     }
+}
+
+export function dateUpdates(rows: Item[], previous: Item[], now: number) {
+    const seen = new Map(
+        previous.map((r) => [JSON.stringify([r.id, r.version]), r.since]),
+    );
+    return rows.map((r) =>
+        r.target
+            ? {
+                  ...r,
+                  since: seen.get(JSON.stringify([r.id, r.version])) ?? now,
+              }
+            : r,
+    );
 }

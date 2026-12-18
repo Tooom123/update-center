@@ -49,3 +49,9 @@ Supersedes launcher handoff and external support actions. Require Steam installe
 
 WinGet uses --silent and --disable-interactivity. Docker.DockerDesktop receives only install --quiet through --override because the manifest can include --accept-license and backend flags. Confirmations remain in Relève. UAC and vendor UI cannot be guaranteed invisible. Test with Git and Docker only after authorization.
 Commands: rustc --edition 2021 --test src-tauri/src/installed.rs -o /tmp/releve-installed && /tmp/releve-installed (1 passed), rustc --edition 2021 --test src-tauri/src/policy.rs -o /tmp/releve-policy && /tmp/releve-policy (4 passed), npm run lint, npm test (14 passed), npm run build, CHROMIUM_PATH pointing to cached Chromium npm run e2e (10 passed). No real installations or launcher starts. Verify the per-user installer via Windows CI.
+
+## Sign-in, priorities and transfer reporting
+
+Added per-user NSIS startup and uninstall hooks, first-observed pending age, on-demand Windows severity ranking, active Steam sorting, WinGet percent and localized byte parsing and time-scaled kbit/s charts. Launch scan already existed. No new launcher or vendor installer control. Quota unavailable.
+
+Passed npm run lint, npm test (15), npm run build, rustc --edition 2021 --test src-tauri/src/transfers.rs -o /tmp/releve-transfer && /tmp/releve-transfer (4), CHROMIUM_PATH=/root/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome npm run e2e (11 outside sandbox after Chromium socket denial). Windows CI and live validation pending. Check tests/windows-update.ps1, NSIS registration/removal and actual WinGet output on Windows. Verify BlueStacks vendor support before any custom switches. No live installs.

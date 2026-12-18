@@ -1,5 +1,5 @@
 import { test, expect } from "vitest";
-import { normalize, provider, queue, status } from "./provider";
+import { dateUpdates, normalize, provider, queue, status } from "./provider";
 const row = {
     id: "App.Editor",
     name: "Éditeur 日本語",
@@ -73,4 +73,15 @@ test("restart pauses a successful queue", async () => {
         (s) => results.push(s),
     );
     expect(results).toHaveLength(1);
+});
+test("pending age survives a newer offer and resets on installed version change", () => {
+    const previous = dateUpdates([row], [], 100);
+    expect(dateUpdates([{ ...row, target: "3" }], previous, 200)[0].since).toBe(
+        100,
+    );
+    expect(
+        dateUpdates([{ ...row, version: "2", target: "3" }], previous, 200)[0]
+            .since,
+    ).toBe(200);
+    expect(normalize(previous)[0].since).toBe(100);
 });

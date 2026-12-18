@@ -63,3 +63,9 @@ In WSL run `npm ci`, `npm test`, `npm run build` and `npm run dev`. Open http://
 Submit small changes with synthetic fixtures. Do not include machine inventory, personal paths or credentials. CI tests provider logic without performing updates. See the [coverage survey](docs/coverage.md) and [validation checklist](PROGRESS.md). Future work includes broader game discovery, opt-in scheduled scans and signed distribution.
 
 [MIT license](LICENSE)
+
+### Sign-in and priorities
+
+The NSIS installer registers Relève for the current user's sign-in and removes the Run entry on uninstall. Disable launch in Windows Settings → Apps → Startup. Each launch refreshes applications, devices and libraries. Windows Update searches remain manual.
+
+In Overview, expand Windows security updates and request a check to see Microsoft-rated patches in severity order. Oldest pending first uses the first local observation for the installed version, retained across newer offers. This age cannot establish a vulnerability or release date. WinGet phase percentages have no speed estimate. The kbit/s chart uses reported byte deltas and may be absent for short or silent transfers. Steam transfers appear first in Gaming when reported by the last scan.

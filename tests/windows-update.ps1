@@ -7,7 +7,7 @@ function New-Object($ComObject) {
         $searcher | Add-Member ScriptMethod Search {
             param($criteria)
             if ($criteria -ne 'IsInstalled=0 and IsHidden=0') { throw 'Unexpected search' }
-            return @{ ResultCode=$global:fixtureCode; Updates=@(@{ Title='Test update' }) }
+            return @{ ResultCode=$global:fixtureCode; Updates=@(@{ Title='Test update' },@{ Title='Patch'; MsrcSeverity='Important' }) }
         }
         return $searcher
     }
@@ -15,7 +15,7 @@ function New-Object($ComObject) {
 }
 $global:fixtureCode = 2
 $json = & "$PSScriptRoot/../src-tauri/src/windows-update.ps1"
-if ($json -ne '["Test update"]') { throw 'Unexpected update list' }
+if ($json -ne '["Test update","[Security / Important] Patch"]') { throw 'Unexpected update list' }
 $global:fixtureCode = 3
 try {
     & "$PSScriptRoot/../src-tauri/src/windows-update.ps1"
